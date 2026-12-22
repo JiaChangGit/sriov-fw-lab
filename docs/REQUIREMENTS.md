@@ -13,7 +13,7 @@ PCI driver 與 VFIO。功能範圍以能在這套環境重建、執行及核對�
 | M2 | EDK2／OVMF probe、capability／aperture、同次開機交接 Linux、disabled-PCD 對照 |
 | M3 | PF leases／labd／tenant、SQ/CQ、FILL／CRC32、DMA fault、reset/rearm、stale callback、KASAN T01–T10 |
 | 建置 | pinned sources／patches、stress/KASAN kernels、TCG、JOBS=2、先 fetch 後離線 build |
-| 教材 | 繁中離線 HTML、六張架構／資料／控制／時序／狀態圖、trace code、講稿問答、逐步建置與 BUG log |
+| 教材 | 繁中離線 HTML、六張架構／資料／控制／時序／狀態圖、trace code、設計問答、逐步建置與 BUG log |
 
 ## 必要門檻
 
