@@ -1,0 +1,35 @@
+name: 檢查
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  check:
+    # 只跑韌體核心和教材；開虛擬機的階段要先建置 QEMU、核心和 EDK2，在本機用 make verify-project。
+    # make env-check 要求 60 GiB 空間，那是完整建置要的，這裡的機器沒有，所以不跑。
+    runs-on: ubuntu-26.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: 安裝套件
+        run: sudo python3 tools/install_deps.py
+      - name: 建置韌體核心
+        run: make build-core
+      - name: 韌體核心的測試
+        run: ./build/core/native/unit
+      - name: 同樣的測試，加上記憶體錯誤檢查
+        run: ./build/core/sanitize/unit
+      - name: 教材的連結和圖
+        run: python3 tools/check_handbook.py
