@@ -1,5 +1,5 @@
 {
-  "collected_at": "2026-12-22T18:19:23.902236+00:00",
+  "collected_at": "2026-12-22T23:34:08.142410+00:00",
   "fsm_edges": 20,
   "inputs": {
     "device/toy_hw.c": "7d970106f4a1e900181551d62aea60674c21b3ee23632ab3639200ac416263f2",
@@ -88,7 +88,7 @@
   "renderer": {
     "markdown-it-py": "3.0.0"
   },
-  "repo_commit": "decb26f3d76bcba51295f6e2f96487540afae4e5",
+  "repo_commit": "5c8ad378a2fcdbc662c7e0a0b07f1ff5c621b844",
   "repo_dirty": true,
   "scope": "document_generation_only",
   "sources_lock_sha256": "c904209a779459f307218441fe212df9cf7ae19c2ae0fbbe2b521664650c8c96",
