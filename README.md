@@ -36,11 +36,17 @@ flowchart TB
 
 需要 Ubuntu 26.04（WSL2 也可以）和 16 GB 記憶體的電腦。分成輕的和重的兩段，建議先做輕的。
 
-**輕的：只跑裝置裡的管理邏輯，不開虛擬機。** 先照[建置教學](docs/BUILD_TUTORIAL_ZH.md)安裝套件，再執行：
+**輕的：只跑裝置裡的管理邏輯，不開虛擬機。** 先下載，再安裝套件（約一分鐘，會問你的密碼；裝了哪些寫在 [`tools/install_deps.py`](tools/install_deps.py) 開頭）：
 
 ```sh
 git clone https://github.com/JiaChangGit/sriov-fw-lab.git
 cd sriov-fw-lab
+sudo python3 tools/install_deps.py
+```
+
+裝好之後執行：
+
+```sh
 make env-check
 make build-core
 ./build/core/native/unit

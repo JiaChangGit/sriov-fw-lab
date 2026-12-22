@@ -19,6 +19,20 @@ def main():
         raise SystemExit("Run explicitly as root inside Ubuntu; no sudo prompt is used.")
     directory = ROOT / "artifacts" / "dependencies" / datetime.datetime.now(datetime.UTC).strftime("%Y%m%dT%H%M%SZ")
     directory.mkdir(parents=True)
+    try:
+        return install(directory)
+    finally:
+        give_back(directory)
+
+
+def give_back(directory: Path) -> None:
+    """Root made these folders; without this the user's next command cannot write to artifacts/."""
+    owner = ROOT.stat()
+    for path in (directory.parent.parent, directory.parent, directory, *directory.iterdir()):
+        os.chown(path, owner.st_uid, owner.st_gid)
+
+
+def install(directory: Path) -> int:
     commands = [
         ["apt-cache", "policy", *PACKAGES],
         ["apt-get", "update"],
