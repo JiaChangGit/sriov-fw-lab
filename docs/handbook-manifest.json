@@ -1,5 +1,5 @@
 {
-  "collected_at": "2026-12-23T07:33:46.778205+00:00",
+  "collected_at": "2026-12-23T09:16:36.610722+00:00",
   "fsm_edges": 20,
   "inputs": {
     "device/toy_hw.c": "7d970106f4a1e900181551d62aea60674c21b3ee23632ab3639200ac416263f2",
@@ -13,7 +13,7 @@
     "docs/LEARNING_PATH_ZH.md": "934e8fa2d4dca8aea1c81ffa5233a2cabaabf22c5bd1e232f07a488cc90deba2",
     "docs/SYSTEM_ANALYSIS_ZH.md": "18d7a812259801fff49195cf3c64c4ac92016c33346573b0faee656df40c6b33",
     "docs/SYSTEM_GUIDE_ZH.md": "1d690e8671b610a340d0fefec3f7e14eb60727e987cf8e505805114392248d5c",
-    "docs/TAKE_BACK_ZH.md": "a2b5422bd62874cfbeee780f0d471f16c2470dac9b29d15717a69bf216d72f64",
+    "docs/TAKE_BACK_ZH.md": "933935e42a144b2f20105d215479b88efa52f7debe397b4158eb018609d3c272",
     "docs/TOOLS_DEEP_DIVE_ZH.md": "5c712390ca99586d137c1fb3d6b01b53fb1599c799cfc894e17d094da8fad671",
     "docs/TRACE_CODE_ZH.md": "cd5ae1b8b011afde4439ee695a27e84a55357c20a601025639a2deeac9ef9cf5",
     "docs/TRACE_PRACTICE_ZH.md": "7b3bbab939040a3d82e3356f8b222f0ec74bd0cf57e4a613a6e0668cd081c3ed",
@@ -86,13 +86,13 @@
     "docs/diagrams/mermaid-b7dd794b4a6b25f1.svg": "7b175b29f6b18ec29840a73eb484d2ee97a35daedb0370cba3d79877397f55a4",
     "docs/diagrams/mermaid-f1688d92c09a92fa.svg": "9bd38111c93fcbb8655b0efebcb276832666ec4551e6f52de64dfcdac37166a5",
     "docs/diagrams/reset-sequence.svg": "248b06cb7c6fc7bf8a97f76fb2e3bb67c957b44087590d7dd8ae4d9f59d456b8",
-    "docs/handbook.html": "971a5af43030d14931bb61bdd308b0fc4f65b3f7fa6c1fe32e770adc3780396d"
+    "docs/handbook.html": "89650428af61a4c7fc11d66e0c2258a868cff9bda3ada575d4b01e9f3faa3377"
   },
   "project_scope": "M0-M3 / T01-T10",
   "renderer": {
     "markdown-it-py": "3.0.0"
   },
-  "repo_commit": "d7815ef4618d9580bf1ba80a2e5d721f66c99945",
+  "repo_commit": "b16660cbc028d5311fd78857fc2ed1ac36be824e",
   "repo_dirty": true,
   "scope": "document_generation_only",
   "sources_lock_sha256": "c904209a779459f307218441fe212df9cf7ae19c2ae0fbbe2b521664650c8c96",
