@@ -1,0 +1,184 @@
+<!doctype html><html lang="zh-Hant"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>guest/admin/take_back.inc</title><style>
+:root{color-scheme:light;--paper:#fbfcfd;--ink:#18293c;--muted:#526477;--line:#d3dce5;--link:#184d83;--code-bg:#f1f4f7;--mark:#fff1b3}
+*{box-sizing:border-box}body{margin:0;background:var(--paper);color:var(--ink);font:17px/1.8 "Noto Sans TC","Noto Sans CJK TC","PingFang TC","Microsoft JhengHei",system-ui,sans-serif}
+a{color:var(--link);text-underline-offset:3px;overflow-wrap:anywhere}a:focus-visible{outline:2px solid var(--link);outline-offset:3px;border-radius:2px}
+header{max-width:1420px;margin:auto;padding:56px 30px 28px}header h1{margin:0 0 14px;max-width:24ch}header p{max-width:70ch;margin:6px 0;color:var(--muted)}
+.layout{max-width:1420px;margin:auto;display:grid;grid-template-columns:230px minmax(0,1fr);gap:48px;padding:28px 30px 80px;border-top:1px solid var(--ink)}
+nav{position:sticky;top:20px;align-self:start;max-height:95vh;overflow:auto;font-size:14px;line-height:1.5}nav a{display:block;margin:10px 0;color:var(--muted);text-decoration:none}nav a:hover{color:var(--link);text-decoration:underline}
+main{min-width:0}
+h1{font-size:2.1rem;line-height:1.3}h2{font-size:1.5rem;line-height:1.4;margin:2.2em 0 .6em}h3{font-size:1.12rem;margin:1.8em 0 .4em}
+p,li{max-width:78ch}section+section{margin-top:96px;border-top:1px solid var(--line);padding-top:8px}
+pre{overflow:auto;background:var(--code-bg);color:var(--ink);border:1px solid var(--line);border-radius:4px;padding:16px 18px;font-size:14px;line-height:1.6}
+code{font-family:"JetBrains Mono","Cascadia Mono",Consolas,ui-monospace,monospace;font-size:.88em}p code,li code,td code{background:var(--code-bg);padding:1px 4px;border-radius:3px;overflow-wrap:anywhere}
+.table-wrap{overflow:auto}table{border-collapse:collapse;width:100%;margin:20px 0;font-size:15px;line-height:1.6}th,td{border-bottom:1px solid var(--line);padding:9px 14px 9px 0;text-align:left;vertical-align:top}th{border-bottom:2px solid var(--ink);font-weight:700}
+img,svg{max-width:100%;height:auto}.diagram{overflow:auto;margin:24px 0}.diagram svg{max-width:none;display:block}blockquote,.notice{margin:24px 0;padding:2px 0 2px 18px;border-left:2px solid var(--muted)}.muted{color:var(--muted)}
+.source-line{display:block;white-space:pre}.source-line:target{background:var(--mark)}.line-no{display:inline-block;width:5em;color:var(--muted);text-decoration:none;user-select:none}
+@media(max-width:850px){header{padding:32px 16px 20px}.layout{display:block;padding:16px 16px 60px}nav{position:static;max-height:none;margin-bottom:24px}h1{font-size:1.65rem}}
+@media(prefers-reduced-motion:reduce){*{scroll-behavior:auto!important;transition:none!important}}
+@media print{body{background:white;font-size:11pt}header{padding:0}nav{display:none}.layout{display:block;padding:0;border:0}section{break-before:page}pre{white-space:pre-wrap}a{color:inherit}}
+</style><main><a href="../handbook.html">回教材</a><h1>guest/admin/take_back.inc</h1><p>SHA256 <code>819647152ac6e401472d7a7e849ce3a4100dd00b8cd68ee5211d400cf1d76127</code></p><pre><span class="source-line" id="L1"><a class="line-no" href="#L1">1</a>/*</span>
+<span class="source-line" id="L2"><a class="line-no" href="#L2">2</a> * 裝置還有人在用，管理的人就要把它收回來。</span>
+<span class="source-line" id="L3"><a class="line-no" href="#L3">3</a> * A（VF0）登記了核心的歸還通知，收到就停手；C（VF2）沒有登記，一直做；B（VF1）全程照常工作。</span>
+<span class="source-line" id="L4"><a class="line-no" href="#L4">4</a> * 收回用的是一般的 vfio-pci 解除綁定，由另一個程序去等，才看得到「等的人」當下的樣子。</span>
+<span class="source-line" id="L5"><a class="line-no" href="#L5">5</a> */</span>
+<span class="source-line" id="L6"><a class="line-no" href="#L6">6</a>#define TAKE_BACK_BUSY_MS 3000</span>
+<span class="source-line" id="L7"><a class="line-no" href="#L7">7</a>#define TAKE_BACK_SIGNAL_MS 2000</span>
+<span class="source-line" id="L8"><a class="line-no" href="#L8">8</a></span>
+<span class="source-line" id="L9"><a class="line-no" href="#L9">9</a>/* 還登記在 VFIO 底下時，裝置目錄裡有一個 vfio-dev/vfioN。 */</span>
+<span class="source-line" id="L10"><a class="line-no" href="#L10">10</a>static int vfio_registered(const struct admin *a)</span>
+<span class="source-line" id="L11"><a class="line-no" href="#L11">11</a>{</span>
+<span class="source-line" id="L12"><a class="line-no" href="#L12">12</a>    char path[PATH_MAX];</span>
+<span class="source-line" id="L13"><a class="line-no" href="#L13">13</a>    int count;</span>
+<span class="source-line" id="L14"><a class="line-no" href="#L14">14</a>    snprintf(path,sizeof(path),&quot;/sys/bus/pci/devices/%s/vfio-dev&quot;,a-&gt;bdf);</span>
+<span class="source-line" id="L15"><a class="line-no" href="#L15">15</a>    count=directory_entries(path);</span>
+<span class="source-line" id="L16"><a class="line-no" href="#L16">16</a>    if (count&lt;0) return errno==ENOENT?0:-1;</span>
+<span class="source-line" id="L17"><a class="line-no" href="#L17">17</a>    return count;</span>
+<span class="source-line" id="L18"><a class="line-no" href="#L18">18</a>}</span>
+<span class="source-line" id="L19"><a class="line-no" href="#L19">19</a>/* S 是還會被訊號叫醒的等待，D 是連 SIGKILL 都要等的等待。 */</span>
+<span class="source-line" id="L20"><a class="line-no" href="#L20">20</a>static int process_state(pid_t pid,char *state)</span>
+<span class="source-line" id="L21"><a class="line-no" href="#L21">21</a>{</span>
+<span class="source-line" id="L22"><a class="line-no" href="#L22">22</a>    char path[64],text[512],*end;</span>
+<span class="source-line" id="L23"><a class="line-no" href="#L23">23</a>    snprintf(path,sizeof(path),&quot;/proc/%d/stat&quot;,pid);</span>
+<span class="source-line" id="L24"><a class="line-no" href="#L24">24</a>    if (lab_read_text(path,text,sizeof(text))) return -1;</span>
+<span class="source-line" id="L25"><a class="line-no" href="#L25">25</a>    end=strrchr(text,&#x27;)&#x27;);</span>
+<span class="source-line" id="L26"><a class="line-no" href="#L26">26</a>    if (!end||end[1]!=&#x27; &#x27;||!end[2]) { errno=EPROTO; return -1; }</span>
+<span class="source-line" id="L27"><a class="line-no" href="#L27">27</a>    *state=end[2]; return 0;</span>
+<span class="source-line" id="L28"><a class="line-no" href="#L28">28</a>}</span>
+<span class="source-line" id="L29"><a class="line-no" href="#L29">29</a>static pid_t start_taker(const struct admin *a)</span>
+<span class="source-line" id="L30"><a class="line-no" href="#L30">30</a>{</span>
+<span class="source-line" id="L31"><a class="line-no" href="#L31">31</a>    printf(&quot;{\&quot;event\&quot;:\&quot;TAKE_BACK_START\&quot;,\&quot;vf\&quot;:%u,\&quot;registered\&quot;:%d,\&quot;at_ms\&quot;:%&quot; PRId64 &quot;}\n&quot;,a-&gt;vf,vfio_registered(a),lab_now_ms());</span>
+<span class="source-line" id="L32"><a class="line-no" href="#L32">32</a>    fflush(stdout);</span>
+<span class="source-line" id="L33"><a class="line-no" href="#L33">33</a>    pid_t child=fork();</span>
+<span class="source-line" id="L34"><a class="line-no" href="#L34">34</a>    if (child) return child;</span>
+<span class="source-line" id="L35"><a class="line-no" href="#L35">35</a>    if (syscall(SYS_close_range,3u,UINT_MAX,0u)) _exit(125);</span>
+<span class="source-line" id="L36"><a class="line-no" href="#L36">36</a>    _exit(lab_write_text(&quot;/sys/bus/pci/drivers/vfio-pci/unbind&quot;,a-&gt;bdf)?1:0);</span>
+<span class="source-line" id="L37"><a class="line-no" href="#L37">37</a>}</span>
+<span class="source-line" id="L38"><a class="line-no" href="#L38">38</a>static int taker_waiting(const struct admin *a,pid_t taker,const char *phase)</span>
+<span class="source-line" id="L39"><a class="line-no" href="#L39">39</a>{</span>
+<span class="source-line" id="L40"><a class="line-no" href="#L40">40</a>    char state;</span>
+<span class="source-line" id="L41"><a class="line-no" href="#L41">41</a>    int status,registered=vfio_registered(a);</span>
+<span class="source-line" id="L42"><a class="line-no" href="#L42">42</a>    pid_t got=waitpid(taker,&amp;status,WNOHANG);</span>
+<span class="source-line" id="L43"><a class="line-no" href="#L43">43</a>    if (got||registered&lt;0||process_state(taker,&amp;state)) { if (got&gt;=0) errno=EPROTO; return -1; }</span>
+<span class="source-line" id="L44"><a class="line-no" href="#L44">44</a>    printf(&quot;{\&quot;event\&quot;:\&quot;TAKE_BACK_WAITING\&quot;,\&quot;vf\&quot;:%u,\&quot;pid\&quot;:%d,\&quot;phase\&quot;:\&quot;%s\&quot;,\&quot;process_state\&quot;:\&quot;%c\&quot;,\&quot;registered\&quot;:%d,\&quot;at_ms\&quot;:%&quot; PRId64 &quot;}\n&quot;,a-&gt;vf,taker,phase,state,registered,lab_now_ms());</span>
+<span class="source-line" id="L45"><a class="line-no" href="#L45">45</a>    return 0;</span>
+<span class="source-line" id="L46"><a class="line-no" href="#L46">46</a>}</span>
+<span class="source-line" id="L47"><a class="line-no" href="#L47">47</a>/* 等收回的程序結束；signal 是預期結束它的訊號，0 表示它應該自己正常結束。 */</span>
+<span class="source-line" id="L48"><a class="line-no" href="#L48">48</a>static int taker_finish(struct admin *a,pid_t *taker,int signal_number)</span>
+<span class="source-line" id="L49"><a class="line-no" href="#L49">49</a>{</span>
+<span class="source-line" id="L50"><a class="line-no" href="#L50">50</a>    int status=0;</span>
+<span class="source-line" id="L51"><a class="line-no" href="#L51">51</a>    pid_t got=0;</span>
+<span class="source-line" id="L52"><a class="line-no" href="#L52">52</a>    int64_t deadline=lab_now_ms()+LAB_TIMEOUT_MS;</span>
+<span class="source-line" id="L53"><a class="line-no" href="#L53">53</a>    char path[PATH_MAX]; struct stat st;</span>
+<span class="source-line" id="L54"><a class="line-no" href="#L54">54</a>    while (!(got=waitpid(*taker,&amp;status,WNOHANG))||(got&lt;0&amp;&amp;errno==EINTR)) {</span>
+<span class="source-line" id="L55"><a class="line-no" href="#L55">55</a>        if (lab_now_ms()&gt;=deadline) { errno=ETIMEDOUT; return -1; }</span>
+<span class="source-line" id="L56"><a class="line-no" href="#L56">56</a>        usleep(1000);</span>
+<span class="source-line" id="L57"><a class="line-no" href="#L57">57</a>    }</span>
+<span class="source-line" id="L58"><a class="line-no" href="#L58">58</a>    if (got!=*taker) return -1;</span>
+<span class="source-line" id="L59"><a class="line-no" href="#L59">59</a>    *taker=0;</span>
+<span class="source-line" id="L60"><a class="line-no" href="#L60">60</a>    int64_t now=lab_now_ms();</span>
+<span class="source-line" id="L61"><a class="line-no" href="#L61">61</a>    if (signal_number?(!WIFSIGNALED(status)||WTERMSIG(status)!=signal_number):(!WIFEXITED(status)||WEXITSTATUS(status))) { errno=ECHILD; return -1; }</span>
+<span class="source-line" id="L62"><a class="line-no" href="#L62">62</a>    snprintf(path,sizeof(path),&quot;/sys/bus/pci/devices/%s/driver&quot;,a-&gt;bdf);</span>
+<span class="source-line" id="L63"><a class="line-no" href="#L63">63</a>    if (!lstat(path,&amp;st)||errno!=ENOENT) { errno=EBUSY; return -1; }</span>
+<span class="source-line" id="L64"><a class="line-no" href="#L64">64</a>    a-&gt;bound=false;</span>
+<span class="source-line" id="L65"><a class="line-no" href="#L65">65</a>    snprintf(path,sizeof(path),&quot;/sys/bus/pci/devices/%s/driver_override&quot;,a-&gt;bdf);</span>
+<span class="source-line" id="L66"><a class="line-no" href="#L66">66</a>    if (lab_write_text(path,&quot;\n&quot;)||snapshot(a)) return -1;</span>
+<span class="source-line" id="L67"><a class="line-no" href="#L67">67</a>    printf(&quot;{\&quot;event\&quot;:\&quot;TAKE_BACK_DONE\&quot;,\&quot;vf\&quot;:%u,\&quot;signal\&quot;:%d,\&quot;registered\&quot;:%d,\&quot;state\&quot;:%u,\&quot;epoch\&quot;:%&quot; PRIu64 &quot;,\&quot;flags\&quot;:%u,\&quot;outstanding\&quot;:%u,\&quot;at_ms\&quot;:%&quot; PRId64 &quot;}\n&quot;,a-&gt;vf,signal_number,vfio_registered(a),a-&gt;info.state,(uint64_t)a-&gt;info.epoch,a-&gt;info.hw_flags,a-&gt;info.outstanding,now);</span>
+<span class="source-line" id="L68"><a class="line-no" href="#L68">68</a>    return 0;</span>
+<span class="source-line" id="L69"><a class="line-no" href="#L69">69</a>}</span>
+<span class="source-line" id="L70"><a class="line-no" href="#L70">70</a>static int close_gate(struct admin *a)</span>
+<span class="source-line" id="L71"><a class="line-no" href="#L71">71</a>{</span>
+<span class="source-line" id="L72"><a class="line-no" href="#L72">72</a>    struct toy_vf_ctl ctl;</span>
+<span class="source-line" id="L73"><a class="line-no" href="#L73">73</a>    if (snapshot(a)||control(a,TOY_FENCE_VF,0,&amp;ctl)) return -1;</span>
+<span class="source-line" id="L74"><a class="line-no" href="#L74">74</a>    if (ctl.outstanding||!(ctl.hw_flags&amp;TOY_HW_FLAGS_FENCED)) { errno=EBUSY; return -1; }</span>
+<span class="source-line" id="L75"><a class="line-no" href="#L75">75</a>    return 0;</span>
+<span class="source-line" id="L76"><a class="line-no" href="#L76">76</a>}</span>
+<span class="source-line" id="L77"><a class="line-no" href="#L77">77</a>static int run_healthy(struct admin *a)</span>
+<span class="source-line" id="L78"><a class="line-no" href="#L78">78</a>{</span>
+<span class="source-line" id="L79"><a class="line-no" href="#L79">79</a>    struct lab_message m=a-&gt;current;</span>
+<span class="source-line" id="L80"><a class="line-no" href="#L80">80</a>    m.type=LAB_RUN;</span>
+<span class="source-line" id="L81"><a class="line-no" href="#L81">81</a>    return lab_send(a-&gt;connection,&amp;m,lab_now_ms()+LAB_TIMEOUT_MS);</span>
+<span class="source-line" id="L82"><a class="line-no" href="#L82">82</a>}</span>
+<span class="source-line" id="L83"><a class="line-no" href="#L83">83</a>/* 收回後交給下一個人：他打開裝置時，舊的佇列設定必須已經清掉。 */</span>
+<span class="source-line" id="L84"><a class="line-no" href="#L84">84</a>static int next_owner(struct admin *a,const char *pf,const char *device,const char *tenant)</span>
+<span class="source-line" id="L85"><a class="line-no" href="#L85">85</a>{</span>
+<span class="source-line" id="L86"><a class="line-no" href="#L86">86</a>    unsigned vf=a-&gt;vf;</span>
+<span class="source-line" id="L87"><a class="line-no" href="#L87">87</a>    const char *count_path=a-&gt;count_path;</span>
+<span class="source-line" id="L88"><a class="line-no" href="#L88">88</a>    if (release_owner(a)) return -1;</span>
+<span class="source-line" id="L89"><a class="line-no" href="#L89">89</a>    isolated_owner_cleanup(a);</span>
+<span class="source-line" id="L90"><a class="line-no" href="#L90">90</a>    *a=(struct admin){.pf=-1,.listen=-1,.connection=-1,.pidfd=-1,.management=-1,</span>
+<span class="source-line" id="L91"><a class="line-no" href="#L91">91</a>        .vf=vf,.failpoint=&quot;&quot;,.fail_hit=1,.scenario=&quot;TAKE_BACK&quot;,.count_path=count_path,.take_back=2};</span>
+<span class="source-line" id="L92"><a class="line-no" href="#L92">92</a>    if (isolated_owner_start(a,pf,device,tenant,16,4096)||owner_run(a)) return -1;</span>
+<span class="source-line" id="L93"><a class="line-no" href="#L93">93</a>    return 0;</span>
+<span class="source-line" id="L94"><a class="line-no" href="#L94">94</a>}</span>
+<span class="source-line" id="L95"><a class="line-no" href="#L95">95</a>static int take_back_case(const char *pf,const char *device,const char *tenant)</span>
+<span class="source-line" id="L96"><a class="line-no" href="#L96">96</a>{</span>
+<span class="source-line" id="L97"><a class="line-no" href="#L97">97</a>    struct admin owners[3],*a=&amp;owners[0],*b=&amp;owners[1],*c=&amp;owners[2];</span>
+<span class="source-line" id="L98"><a class="line-no" href="#L98">98</a>    struct lab_message m;</span>
+<span class="source-line" id="L99"><a class="line-no" href="#L99">99</a>    char count_path[PATH_MAX];</span>
+<span class="source-line" id="L100"><a class="line-no" href="#L100">100</a>    bool enabled=false;</span>
+<span class="source-line" id="L101"><a class="line-no" href="#L101">101</a>    pid_t taker=0;</span>
+<span class="source-line" id="L102"><a class="line-no" href="#L102">102</a>    int ret=1,saved,status;</span>
+<span class="source-line" id="L103"><a class="line-no" href="#L103">103</a>    snprintf(count_path,sizeof(count_path),&quot;/sys/bus/pci/devices/%s/sriov_numvfs&quot;,pf);</span>
+<span class="source-line" id="L104"><a class="line-no" href="#L104">104</a>    for (unsigned i=0;i&lt;3;i++) owners[i]=(struct admin){.pf=-1,.listen=-1,.connection=-1,.pidfd=-1,.management=-1,</span>
+<span class="source-line" id="L105"><a class="line-no" href="#L105">105</a>        .vf=i,.failpoint=&quot;&quot;,.fail_hit=1,.scenario=&quot;TAKE_BACK&quot;,.count_path=count_path,.healthy=true,.take_back=i?2:1};</span>
+<span class="source-line" id="L106"><a class="line-no" href="#L106">106</a>    if (lab_write_text(count_path,&quot;4\n&quot;)) goto out;</span>
+<span class="source-line" id="L107"><a class="line-no" href="#L107">107</a>    enabled=true;</span>
+<span class="source-line" id="L108"><a class="line-no" href="#L108">108</a>    for (unsigned i=0;i&lt;3;i++) if (isolated_owner_start(&amp;owners[i],pf,device,tenant,16,4096)||run_healthy(&amp;owners[i])) goto out;</span>
+<span class="source-line" id="L109"><a class="line-no" href="#L109">109</a>    for (unsigned i=0;i&lt;3;i++) if (healthy_checkpoint(&amp;owners[i],&quot;started&quot;)) goto out;</span>
+<span class="source-line" id="L110"><a class="line-no" href="#L110">110</a></span>
+<span class="source-line" id="L111"><a class="line-no" href="#L111">111</a>    /* 一、好好商量：A 收到通知，停手、等管理者關門、歸還。 */</span>
+<span class="source-line" id="L112"><a class="line-no" href="#L112">112</a>    if ((taker=start_taker(a))&lt;0||tenant_message(a,&amp;m,LAB_STOPPED,a-&gt;current.request_id+1)) goto out;</span>
+<span class="source-line" id="L113"><a class="line-no" href="#L113">113</a>    if (lab_tuple(&amp;m,a-&gt;original.vf,a-&gt;original.session,a-&gt;original.epoch,a-&gt;original.lease_token,a-&gt;original.operation)||</span>
+<span class="source-line" id="L114"><a class="line-no" href="#L114">114</a>        m.ready_gen!=a-&gt;original.ready_gen) { errno=ESTALE; goto out; }</span>
+<span class="source-line" id="L115"><a class="line-no" href="#L115">115</a>    a-&gt;current=m;</span>
+<span class="source-line" id="L116"><a class="line-no" href="#L116">116</a>    if (owner_stop(a)||taker_finish(a,&amp;taker,0)||healthy_checkpoint(b,&quot;after_polite&quot;)) goto out;</span>
+<span class="source-line" id="L117"><a class="line-no" href="#L117">117</a></span>
+<span class="source-line" id="L118"><a class="line-no" href="#L118">118</a>    /* 二、對方不理：等三秒、送訊號給等的人都沒有用，C 還在正常讀寫。 */</span>
+<span class="source-line" id="L119"><a class="line-no" href="#L119">119</a>    if ((taker=start_taker(c))&lt;0) goto out;</span>
+<span class="source-line" id="L120"><a class="line-no" href="#L120">120</a>    usleep(TAKE_BACK_BUSY_MS*1000);</span>
+<span class="source-line" id="L121"><a class="line-no" href="#L121">121</a>    if (taker_waiting(c,taker,&quot;ignored&quot;)||healthy_checkpoint(c,&quot;ignored&quot;)||kill(taker,SIGTERM)) goto out;</span>
+<span class="source-line" id="L122"><a class="line-no" href="#L122">122</a>    usleep(TAKE_BACK_SIGNAL_MS*1000);</span>
+<span class="source-line" id="L123"><a class="line-no" href="#L123">123</a>    if (taker_waiting(c,taker,&quot;signalled&quot;)||healthy_checkpoint(c,&quot;signalled&quot;)||healthy_checkpoint(b,&quot;while_waiting&quot;)) goto out;</span>
+<span class="source-line" id="L124"><a class="line-no" href="#L124">124</a>    /* 先關門再結束程式：關門之後，舊程式送出的工作不會再碰到記憶體。 */</span>
+<span class="source-line" id="L125"><a class="line-no" href="#L125">125</a>    if (close_gate(c)) goto out;</span>
+<span class="source-line" id="L126"><a class="line-no" href="#L126">126</a>    if (snapshot(c)) goto out;</span>
+<span class="source-line" id="L127"><a class="line-no" href="#L127">127</a>    printf(&quot;{\&quot;event\&quot;:\&quot;TAKE_BACK_KILL\&quot;,\&quot;vf\&quot;:%u,\&quot;pid\&quot;:%d,\&quot;epoch\&quot;:%&quot; PRIu64 &quot;,\&quot;at_ms\&quot;:%&quot; PRId64 &quot;}\n&quot;,c-&gt;vf,c-&gt;child,(uint64_t)c-&gt;info.epoch,lab_now_ms());</span>
+<span class="source-line" id="L128"><a class="line-no" href="#L128">128</a>    if (syscall(SYS_pidfd_send_signal,c-&gt;pidfd,SIGKILL,NULL,0)||lab_wait(c-&gt;pidfd,POLLIN,lab_now_ms()+LAB_TIMEOUT_MS)) goto out;</span>
+<span class="source-line" id="L129"><a class="line-no" href="#L129">129</a>    if (waitpid(c-&gt;child,&amp;status,0)!=c-&gt;child) goto out;</span>
+<span class="source-line" id="L130"><a class="line-no" href="#L130">130</a>    c-&gt;child_reaped=true;</span>
+<span class="source-line" id="L131"><a class="line-no" href="#L131">131</a>    if (!WIFSIGNALED(status)||WTERMSIG(status)!=SIGKILL) { errno=ECHILD; goto out; }</span>
+<span class="source-line" id="L132"><a class="line-no" href="#L132">132</a>    if (taker_finish(c,&amp;taker,SIGTERM)||healthy_checkpoint(b,&quot;after_forced&quot;)) goto out;</span>
+<span class="source-line" id="L133"><a class="line-no" href="#L133">133</a></span>
+<span class="source-line" id="L134"><a class="line-no" href="#L134">134</a>    /* 三、收回來的兩份都交給新的人用。 */</span>
+<span class="source-line" id="L135"><a class="line-no" href="#L135">135</a>    if (next_owner(a,pf,device,tenant)||next_owner(c,pf,device,tenant)||healthy_checkpoint(b,&quot;after_next_owners&quot;)) goto out;</span>
+<span class="source-line" id="L136"><a class="line-no" href="#L136">136</a>    m=b-&gt;current; m.type=LAB_STOP_REQUEST; m.payload_len=16; memset(m.payload,0,16);</span>
+<span class="source-line" id="L137"><a class="line-no" href="#L137">137</a>    if (lab_send(b-&gt;connection,&amp;m,lab_now_ms()+LAB_TIMEOUT_MS)||tenant_message(b,&amp;m,LAB_STOPPED,b-&gt;current.request_id+1)||</span>
+<span class="source-line" id="L138"><a class="line-no" href="#L138">138</a>        lab_tuple(&amp;m,b-&gt;original.vf,b-&gt;original.session,b-&gt;original.epoch,b-&gt;original.lease_token,b-&gt;original.operation)||</span>
+<span class="source-line" id="L139"><a class="line-no" href="#L139">139</a>        m.ready_gen!=b-&gt;original.ready_gen) goto out;</span>
+<span class="source-line" id="L140"><a class="line-no" href="#L140">140</a>    b-&gt;current=m;</span>
+<span class="source-line" id="L141"><a class="line-no" href="#L141">141</a>    /* 重置過的 VF 要在期限內重新設定或撤掉；先通知三個人，再逐一收尾，不讓第一個等太久。 */</span>
+<span class="source-line" id="L142"><a class="line-no" href="#L142">142</a>    for (unsigned i=0;i&lt;3;i++) if (owner_stop_begin(&amp;owners[i])) goto out;</span>
+<span class="source-line" id="L143"><a class="line-no" href="#L143">143</a>    for (unsigned i=0;i&lt;3;i++) if (owner_stop_finish(&amp;owners[i])||release_owner(&amp;owners[i])) goto out;</span>
+<span class="source-line" id="L144"><a class="line-no" href="#L144">144</a>    if (lab_write_text(count_path,&quot;0\n&quot;)) goto out;</span>
+<span class="source-line" id="L145"><a class="line-no" href="#L145">145</a>    enabled=false;</span>
+<span class="source-line" id="L146"><a class="line-no" href="#L146">146</a>    for (unsigned i=0;i&lt;8;i++) {</span>
+<span class="source-line" id="L147"><a class="line-no" href="#L147">147</a>        struct toy_vf_info info={.hdr=header(sizeof(info)),.vf=i};</span>
+<span class="source-line" id="L148"><a class="line-no" href="#L148">148</a>        if (ioctl(b-&gt;pf,TOY_GET_VF,&amp;info)||info.state||info.reserve||info.outstanding||info.lease_token||info.hw_flags!=1) { errno=EIO; goto out; }</span>
+<span class="source-line" id="L149"><a class="line-no" href="#L149">149</a>        printf(&quot;{\&quot;event\&quot;:\&quot;TAKE_BACK_FINAL\&quot;,\&quot;vf\&quot;:%u,\&quot;state\&quot;:%u,\&quot;reserve\&quot;:%u,\&quot;outstanding\&quot;:%u,\&quot;flags\&quot;:%u,\&quot;lease\&quot;:%&quot; PRIu64 &quot;}\n&quot;,i,info.state,info.reserve,info.outstanding,info.hw_flags,(uint64_t)info.lease_token);</span>
+<span class="source-line" id="L150"><a class="line-no" href="#L150">150</a>    }</span>
+<span class="source-line" id="L151"><a class="line-no" href="#L151">151</a>    puts(&quot;{\&quot;event\&quot;:\&quot;M3_CASE\&quot;,\&quot;id\&quot;:\&quot;TAKE_BACK\&quot;,\&quot;status\&quot;:\&quot;PASS\&quot;,\&quot;taken_back\&quot;:2,\&quot;all_free\&quot;:true}&quot;);</span>
+<span class="source-line" id="L152"><a class="line-no" href="#L152">152</a>    puts(&quot;LAB_RESULT=PASS&quot;); ret=0;</span>
+<span class="source-line" id="L153"><a class="line-no" href="#L153">153</a>out:</span>
+<span class="source-line" id="L154"><a class="line-no" href="#L154">154</a>    saved=errno;</span>
+<span class="source-line" id="L155"><a class="line-no" href="#L155">155</a>    /* 先結束使用者，等著收回的程序才走得掉。 */</span>
+<span class="source-line" id="L156"><a class="line-no" href="#L156">156</a>    for (unsigned i=0;i&lt;3;i++) if (owners[i].child&gt;0&amp;&amp;!owners[i].child_reaped) (void)kill(owners[i].child,SIGKILL);</span>
+<span class="source-line" id="L157"><a class="line-no" href="#L157">157</a>    if (taker&gt;0) while (waitpid(taker,&amp;status,0)&lt;0&amp;&amp;errno==EINTR) {}</span>
+<span class="source-line" id="L158"><a class="line-no" href="#L158">158</a>    for (unsigned i=0;i&lt;3;i++) isolated_owner_cleanup(&amp;owners[i]);</span>
+<span class="source-line" id="L159"><a class="line-no" href="#L159">159</a>    if (enabled&amp;&amp;lab_write_text(count_path,&quot;0\n&quot;)) fprintf(stderr,&quot;LABD_DISABLE_FAILED errno=%d\n&quot;,errno);</span>
+<span class="source-line" id="L160"><a class="line-no" href="#L160">160</a>    if (ret) {</span>
+<span class="source-line" id="L161"><a class="line-no" href="#L161">161</a>        fprintf(stderr,&quot;LABD_ERROR scenario=take-back errno=%d message=%s\n&quot;,saved,strerror(saved));</span>
+<span class="source-line" id="L162"><a class="line-no" href="#L162">162</a>        printf(&quot;{\&quot;event\&quot;:\&quot;M3_CASE\&quot;,\&quot;id\&quot;:\&quot;TAKE_BACK\&quot;,\&quot;status\&quot;:\&quot;FAIL\&quot;,\&quot;errno\&quot;:%d}\n&quot;,saved);</span>
+<span class="source-line" id="L163"><a class="line-no" href="#L163">163</a>        puts(&quot;LAB_RESULT=FAIL&quot;);</span>
+<span class="source-line" id="L164"><a class="line-no" href="#L164">164</a>    }</span>
+<span class="source-line" id="L165"><a class="line-no" href="#L165">165</a>    return ret;</span>
+<span class="source-line" id="L166"><a class="line-no" href="#L166">166</a>}</span></pre></main></html>

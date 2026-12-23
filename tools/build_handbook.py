@@ -14,10 +14,10 @@ DOCS = ROOT / "docs"
 CHAPTERS = ["LEARNING_PATH_ZH.md", "BUILD_TUTORIAL_ZH.md", "TOOLS_DEEP_DIVE_ZH.md",
             "SYSTEM_ANALYSIS_ZH.md", "KERNEL_WALKTHROUGH_ZH.md", "TRACE_CODE_ZH.md",
             "TRACE_PRACTICE_ZH.md", "DEBUGGING_ZH.md", "DEMO_ZH.md",
-            "SYSTEM_GUIDE_ZH.md", "BUG_LOG.md", "VALIDATION.md"]
+            "SYSTEM_GUIDE_ZH.md", "TAKE_BACK_ZH.md", "BUG_LOG.md", "VALIDATION.md"]
 CODE = ["fwcore/fsm.c", "fwcore/context.c", "fwcore/admission.c", "fwcore/mailbox.c", "fwcore/codec.c", "fwcore/scheduler.c", "device/toy_pf.c",
         "device/toy_vf.c", "device/toy_hw.c", "guest/pf/toy_pf.c", "guest/pf/toy_control.inc", "guest/admin/labd.c",
-        "guest/admin/t06.inc", "guest/admin/recovery.inc", "guest/tenant/vfio.c", "guest/tenant/owner.c",
+        "guest/admin/t06.inc", "guest/admin/recovery.inc", "guest/admin/take_back.inc", "guest/tenant/vfio.c", "guest/tenant/owner.c",
         "guest/tenant/recovery.c", "guest/tenant/m1_spike.c",
         "guest/tenant/reset.c", "guest/tenant/tenant.c", "guest/common/lab_ring.h",
         "guest/common/lab_wire.c"]

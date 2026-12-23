@@ -11,6 +11,7 @@
 
 | 觀察到的問題 | 相關紀錄 | 應先分清的條件 |
 |---|---|---|
+| 收回使用中的裝置時，偶爾回報 EINVAL | B025 | 使用者自己收拾，和核心替它收拾，兩者誰先 |
 | cleanup 後仍 KILLED／FAILED | B001、B004 | 正常 FLR、初次 power-on、deadline 三者不同 |
 | DMA 權限與預期不同 | B002、B003 | requested flags、有效平台權限、CPU allocation、mapping 各自獨立 |
 | 完成後 payload 驗證失敗 | B018 | SQ submission cursor 與 CQ completion cursor 是否已分歧 |
@@ -34,7 +35,7 @@
 - 受影響回歸：`artifacts/m3-checkpoint/20261012T165003Z-0lbowior/`，T01 FAIL，後續案例 NOT_RUN。
 - 症狀：第 16 個 measured cycle 的 owner 都已正確 UNMAP、close、reap、release，
   但 disable 後 VF 0 的旗標是 FENCED|KILLED，測試要求的乾淨基線不成立。
-- 根因：[`guest/admin/labd.c:lifecycle_case()`](../guest/admin/labd.c#L574) 的註解描述一起關閉，實作卻對每個 VF
+- 根因：[`guest/admin/labd.c:lifecycle_case()`](../guest/admin/labd.c#L576) 的註解描述一起關閉，實作卻對每個 VF
   依序執行 `owner_stop()` 並等待退出。第一個 close 觸發真實 PCI FLR，進入 RECOVERING；
   等待其餘 VF 的清理和 socket 清除期間可能超過 1000 個 virtual ticks。
   [`fwcore/context.c:fw_poll_deadlines()`](../fwcore/context.c#L141) 因 READY 逾時轉 FAILED，KILL 必須保留到 global recovery。
@@ -366,6 +367,20 @@
 - 提早發現：`make env-check` 現在先核對編譯核心的 gcc-14，版本不對時第一步就說，不用等下載和編譯；
   GitHub 上每次推送也會核對當天裝到的版本。
 - 回歸測試：`tests/scenarios/test_compiler_pin.py`。
+
+## B025：使用者歸還裝置時，核心已經先拆掉 container
+
+分類：可重現的先後順序問題；2026-12-23 重複執行 `make take-back` 時發現。
+
+- 現象：同一份程式連續跑，偶爾失敗。使用者的三塊記憶體都已正確解除映射、裝置也關了，
+  最後回報 `errno=22`（Invalid argument）。
+- 原因：管理者正在解除 vfio-pci 綁定並等待。使用者一關閉裝置，等待的一方就醒了，
+  核心在 `vfio_device_remove_group()` 裡替這個 group 拆掉 container；
+  使用者隨後呼叫 `VFIO_GROUP_UNSET_CONTAINER`，已經沒有東西可拆，得到 `EINVAL`。
+  平常是使用者先收拾完、管理者才解除綁定，所以其他測試碰不到。
+- 修正：`owner_close()` 只在核心要求歸還過（`asked_back`）時接受這個 `EINVAL`；其他錯誤、其他時候仍算失敗。
+- 確認：在關閉裝置和拆 container 之間固定停 200 毫秒，舊的寫法失敗，新的通過，
+  紀錄裡的 `container_detached_by` 是 `kernel`。拿掉停頓後連續五次通過。
 
 ## 驗證界線
 

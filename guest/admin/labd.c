@@ -37,6 +37,7 @@ struct admin {
     unsigned fail_hit,group,dma_fault,recovery_case;
     bool owner_error;
     bool vfio_reset,healthy;
+    unsigned take_back;
     struct lab_message failure,original,current;
 };
 static struct toy_uapi_header header(size_t size)
@@ -128,9 +129,10 @@ static int start_owner(struct admin *a,const char *tenant,unsigned group,unsigne
               "--vectors",!strcmp(a->scenario,"T09")?"1":"0",
               "--dma-fault",dma_text,
               "--recovery-case",recovery_text,
-              "--reset-test",(!strcmp(a->scenario,"T06")||a->recovery_case)?"1":"0",
+              "--reset-test",(!strcmp(a->scenario,"T06")||a->recovery_case||a->take_back)?"1":"0",
+              "--take-back",a->take_back==1?"1":a->take_back?"2":"0",
               "--vfio-reset",a->vfio_reset?"1":"0","--healthy",a->healthy?"1":"0",
-              "--inspect",(!strcmp(a->scenario,"T04")||!strcmp(a->scenario,"T05")||!strcmp(a->scenario,"T06")||a->recovery_case)?"1":"0",(char *)NULL);
+              "--inspect",(!strcmp(a->scenario,"T04")||!strcmp(a->scenario,"T05")||!strcmp(a->scenario,"T06")||a->recovery_case||a->take_back)?"1":"0",(char *)NULL);
         _exit(127);
     }
     a->pidfd=(int)syscall(SYS_pidfd_open,a->child,0); if (a->pidfd<0) return -1;
@@ -634,6 +636,7 @@ out:
 }
 #include "t06.inc"
 #include "recovery.inc"
+#include "take_back.inc"
 int main(int argc,char **argv)
 {
     struct admin a={.pf=-1,.listen=-1,.connection=-1,.pidfd=-1,.management=-1,.failpoint="",.fail_hit=1};
@@ -667,6 +670,7 @@ int main(int argc,char **argv)
     if (!strcmp(scenario,"T01")) return lifecycle_case(pf,device,tenant);
     if (!strcmp(scenario,"T05")) return dma_fault_case(pf,device,tenant,a.dma_fault);
     if (!strcmp(scenario,"T06")) return vfio_reset_case(pf,device,tenant);
+    if (!strcmp(scenario,"take-back")) return take_back_case(pf,device,tenant);
     if (!strcmp(scenario,"T07")||!strcmp(scenario,"T08")) return recovery_case(pf,device,tenant,!strcmp(scenario,"T07")?7:8);
     if (strcmp(scenario,"T03")&&strcmp(scenario,"T04")&&strcmp(scenario,"T09")&&strcmp(scenario,"T10")&&strcmp(scenario,"T02-provision")&&strcmp(scenario,"T02-pci")&&strcmp(scenario,"T02-owner-child")) { errno=EOPNOTSUPP; goto out; }
     a.scenario=scenario; a.count_path=count_path;

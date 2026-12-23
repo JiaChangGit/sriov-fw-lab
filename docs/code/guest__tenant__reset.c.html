@@ -16,7 +16,7 @@ img,svg{max-width:100%;height:auto}.diagram{overflow:auto;margin:24px 0}.diagram
 @media(max-width:850px){header{padding:32px 16px 20px}.layout{display:block;padding:16px 16px 60px}nav{position:static;max-height:none;margin-bottom:24px}h1{font-size:1.65rem}}
 @media(prefers-reduced-motion:reduce){*{scroll-behavior:auto!important;transition:none!important}}
 @media print{body{background:white;font-size:11pt}header{padding:0}nav{display:none}.layout{display:block;padding:0;border:0}section{break-before:page}pre{white-space:pre-wrap}a{color:inherit}}
-</style><main><a href="../handbook.html">回教材</a><h1>guest/tenant/reset.c</h1><p>SHA256 <code>5b3c4e1c29a4d5c1e52a05ff79ae5fec394a8fd0bef5d42a736a47229ee92e10</code></p><pre><span class="source-line" id="L1"><a class="line-no" href="#L1">1</a>#include &quot;owner.h&quot;</span>
+</style><main><a href="../handbook.html">回教材</a><h1>guest/tenant/reset.c</h1><p>SHA256 <code>27c7bef90330fb7942e14aec79348272cccf0b0fb12fba98796b150abac6d95e</code></p><pre><span class="source-line" id="L1"><a class="line-no" href="#L1">1</a>#include &quot;owner.h&quot;</span>
 <span class="source-line" id="L2"><a class="line-no" href="#L2">2</a>#include &quot;../common/lab_wire.h&quot;</span>
 <span class="source-line" id="L3"><a class="line-no" href="#L3">3</a>#include &quot;toy_regs.h&quot;</span>
 <span class="source-line" id="L4"><a class="line-no" href="#L4">4</a>#include &lt;errno.h&gt;</span>
@@ -38,7 +38,7 @@ img,svg{max-width:100%;height:auto}.diagram{overflow:auto;margin:24px 0}.diagram
 <span class="source-line" id="L20"><a class="line-no" href="#L20">20</a>        if (owner_read32(o,registers[i],&amp;value)) return -1;</span>
 <span class="source-line" id="L21"><a class="line-no" href="#L21">21</a>        if (value) { errno=EPROTO; return -1; }</span>
 <span class="source-line" id="L22"><a class="line-no" href="#L22">22</a>    }</span>
-<span class="source-line" id="L23"><a class="line-no" href="#L23">23</a>    printf(&quot;{\&quot;event\&quot;:\&quot;%s\&quot;,\&quot;pid\&quot;:%d,\&quot;bdf\&quot;:\&quot;%s\&quot;,\&quot;cause\&quot;:\&quot;%s\&quot;,\&quot;session\&quot;:%&quot; PRIu64 &quot;,\&quot;epoch\&quot;:%&quot; PRIu64 &quot;,\&quot;flags\&quot;:%u,\&quot;zero_registers\&quot;:16}\n&quot;,o-&gt;recovery_case?&quot;RECOVERY_CLEAR&quot;:&quot;T06_CLEAR&quot;,getpid(),o-&gt;vfio.bdf,cause,o-&gt;session,o-&gt;epoch,flags);</span>
+<span class="source-line" id="L23"><a class="line-no" href="#L23">23</a>    printf(&quot;{\&quot;event\&quot;:\&quot;%s\&quot;,\&quot;pid\&quot;:%d,\&quot;bdf\&quot;:\&quot;%s\&quot;,\&quot;cause\&quot;:\&quot;%s\&quot;,\&quot;session\&quot;:%&quot; PRIu64 &quot;,\&quot;epoch\&quot;:%&quot; PRIu64 &quot;,\&quot;flags\&quot;:%u,\&quot;zero_registers\&quot;:16}\n&quot;,o-&gt;take_back?&quot;TAKE_BACK_CLEAR&quot;:o-&gt;recovery_case?&quot;RECOVERY_CLEAR&quot;:&quot;T06_CLEAR&quot;,getpid(),o-&gt;vfio.bdf,cause,o-&gt;session,o-&gt;epoch,flags);</span>
 <span class="source-line" id="L24"><a class="line-no" href="#L24">24</a>    return 0;</span>
 <span class="source-line" id="L25"><a class="line-no" href="#L25">25</a>}</span>
 <span class="source-line" id="L26"><a class="line-no" href="#L26">26</a></span>

@@ -204,7 +204,7 @@ mailbox 的 session/sequence 與回覆 cache 處理重送；重送相同 request
 
 ## 一個 tenant 如何真正取得 VFIO 所有權
 
-先讀 [`guest/admin/labd.c:isolated_owner_start()`](../guest/admin/labd.c#L339)，再讀 `start_owner()`。
+先讀 [`guest/admin/labd.c:isolated_owner_start()`](../guest/admin/labd.c#L341)，再讀 `start_owner()`。
 labd 取得 per-open PF lease、查詢 VF 的 group、啟動 child、保存 pidfd，並檢查 Unix socket 的
 SO_PEERCRED。child 在 exec 前關閉管理 fd，不繼承 PF fd 或另一個 tenant 的 VFIO fd。
 

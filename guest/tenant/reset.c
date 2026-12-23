@@ -20,7 +20,7 @@ int owner_reset_clear(struct owner *o,const char *cause)
         if (owner_read32(o,registers[i],&value)) return -1;
         if (value) { errno=EPROTO; return -1; }
     }
-    printf("{\"event\":\"%s\",\"pid\":%d,\"bdf\":\"%s\",\"cause\":\"%s\",\"session\":%" PRIu64 ",\"epoch\":%" PRIu64 ",\"flags\":%u,\"zero_registers\":16}\n",o->recovery_case?"RECOVERY_CLEAR":"T06_CLEAR",getpid(),o->vfio.bdf,cause,o->session,o->epoch,flags);
+    printf("{\"event\":\"%s\",\"pid\":%d,\"bdf\":\"%s\",\"cause\":\"%s\",\"session\":%" PRIu64 ",\"epoch\":%" PRIu64 ",\"flags\":%u,\"zero_registers\":16}\n",o->take_back?"TAKE_BACK_CLEAR":o->recovery_case?"RECOVERY_CLEAR":"T06_CLEAR",getpid(),o->vfio.bdf,cause,o->session,o->epoch,flags);
     return 0;
 }
 

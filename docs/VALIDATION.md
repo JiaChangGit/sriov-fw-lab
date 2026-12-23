@@ -122,4 +122,5 @@ stress/KASAN kernel 與兩份 initramfs，之後在 KASAN M1 中斷。
 裝置與 IOMMU 由 QEMU 模擬，Linux PCI/VFIO/IRQ 路徑在 x86_64 guest 實際執行。
 T05 strict WRITE-only 使用明列的 toy-only guest kernel patch。
 本版不包含 M4/M5、KCSAN、KVM、實體 passthrough、firmware update 或硬體效能驗證；
-也未涵蓋所有 race、hot-remove 或 non-coherent ARM 情境。
+也未涵蓋所有 race、裝置突然消失或 non-coherent ARM 情境。
+管理者收回使用中 VF 的情境不屬於 T01–T10，以 `make take-back` 單獨執行，見 [收回使用中的 VF](TAKE_BACK_ZH.md)。

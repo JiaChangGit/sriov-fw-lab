@@ -13,7 +13,7 @@ HEADERS := $(ROOT)/guest/common/lab_wire.h $(ROOT)/guest/common/lab_ring.h $(ROO
 $(OUT)/tenant: $(ROOT)/guest/tenant/tenant.c $(ROOT)/guest/tenant/owner.c $(ROOT)/guest/tenant/dma_fault.c $(ROOT)/guest/tenant/owner.h $(ROOT)/guest/tenant/vfio.c $(ROOT)/guest/tenant/vfio.h $(RESET) $(WIRE) $(HEADERS) | $(OUT)
 	$(CC) $(CFLAGS) $(ROOT)/guest/tenant/tenant.c $(ROOT)/guest/tenant/owner.c $(ROOT)/guest/tenant/dma_fault.c $(RESET) $(ROOT)/guest/tenant/vfio.c $(WIRE) -o $@
 
-$(OUT)/labd: $(ROOT)/guest/admin/labd.c $(ROOT)/guest/admin/t06.inc $(ROOT)/guest/admin/recovery.inc $(ROOT)/guest/admin/t02.c $(ROOT)/guest/admin/t02.h $(ROOT)/guest/tenant/vfio.c $(ROOT)/guest/tenant/vfio.h $(WIRE) $(HEADERS) | $(OUT)
+$(OUT)/labd: $(ROOT)/guest/admin/labd.c $(ROOT)/guest/admin/t06.inc $(ROOT)/guest/admin/recovery.inc $(ROOT)/guest/admin/take_back.inc $(ROOT)/guest/admin/t02.c $(ROOT)/guest/admin/t02.h $(ROOT)/guest/tenant/vfio.c $(ROOT)/guest/tenant/vfio.h $(WIRE) $(HEADERS) | $(OUT)
 	$(CC) $(CFLAGS) $(ROOT)/guest/admin/labd.c $(ROOT)/guest/admin/t02.c $(ROOT)/guest/tenant/vfio.c $(WIRE) -o $@
 
 $(OUT)/labctl: $(ROOT)/guest/admin/labctl.c $(WIRE) $(HEADERS) | $(OUT)

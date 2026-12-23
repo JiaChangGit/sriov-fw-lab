@@ -52,6 +52,13 @@ static int healthy_work(int fd,struct lab_message *m,struct owner *o)
         struct pollfd p={.fd=fd,.events=POLLIN};
         struct lab_message query;
         if (owner_workload(o,256)) return -1;
+        uint64_t asked=0;
+        int request=owner_request_pending(o,&asked);
+        if (request<0) return -1;
+        if (request) {
+            printf("{\"event\":\"TAKE_BACK_REQUEST\",\"pid\":%d,\"count\":%" PRIu64 ",\"completed\":%" PRIu64 ",\"at_ms\":%" PRId64 "}\n",getpid(),asked,o->completed,lab_now_ms());
+            return 0;
+        }
         int rc=poll(&p,1,0);
         if (rc<0&&errno==EINTR) continue;
         if (rc<0) return -1;
@@ -65,7 +72,7 @@ static int healthy_work(int fd,struct lab_message *m,struct owner *o)
             o->epoch!=m->epoch||o->session!=m->session||(flags&3u)) { errno=EPROTO; return -1; }
         query.type=LAB_INSPECT_REPLY; query.payload_len=16; memset(query.payload,0,16);
         for (unsigned i=0;i<OWNER_MAPS;i++) lab_put32(query.payload+i*4,digests[i]);
-        printf("{\"event\":\"%s\",\"pid\":%d,\"epoch\":%" PRIu64 ",\"session\":%" PRIu64 ",\"completed\":%" PRIu64 ",\"flags\":%u}\n",o->recovery_case?"RECOVERY_HEALTHY_PROGRESS":"T06_HEALTHY_PROGRESS",getpid(),o->epoch,o->session,o->completed,flags);
+        printf("{\"event\":\"%s\",\"pid\":%d,\"epoch\":%" PRIu64 ",\"session\":%" PRIu64 ",\"completed\":%" PRIu64 ",\"flags\":%u}\n",o->take_back?"TAKE_BACK_PROGRESS":o->recovery_case?"RECOVERY_HEALTHY_PROGRESS":"T06_HEALTHY_PROGRESS",getpid(),o->epoch,o->session,o->completed,flags);
         if (lab_send(fd,&query,deadline)) return -1;
     }
     errno=ETIMEDOUT; return -1;
@@ -105,6 +112,7 @@ int main(int argc,char **argv)
         else if (!strcmp(key,"--reset-test")&&n<=1) o.reset_test=n;
         else if (!strcmp(key,"--vfio-reset")&&n<=1) vfio_reset=n;
         else if (!strcmp(key,"--healthy")&&n<=1) healthy=n;
+        else if (!strcmp(key,"--take-back")&&n<=2) o.take_back=(unsigned)n;
         else if (!strcmp(key,"--recovery-case")&&(n==0||n==7||n==8)) o.recovery_case=(unsigned)n;
         else { errno=EINVAL; goto out; }
     }
@@ -114,7 +122,7 @@ int main(int argc,char **argv)
     if (fd<0||lab_peer(fd,getuid(),getppid())||owner_open(&o,bdf,group)) goto out;
     m.request_id=1; m.session=o.session; m.epoch=o.epoch;
     if (exchange(fd,&m,LAB_HELLO,LAB_HELLO_REPLY,NULL)||!m.ready_gen) goto out;
-    if (owner_configure(&o,entries)) goto out;
+    if (owner_configure(&o,entries)||(o.take_back==1&&owner_listen_request(&o))) goto out;
     if (m.epoch!=o.epoch||m.session!=o.session) { errno=ESTALE; goto out; }
     if (inspect&&owner_freeze(&o)) goto out;
     ++m.request_id;
@@ -181,6 +189,7 @@ int main(int argc,char **argv)
     unsigned final_maps=0,final_buffers=0,final_events=0;
     for (unsigned i=0;i<OWNER_MAPS;i++) { final_maps+=o.maps[i].mapped; final_buffers+=o.maps[i].memory!=NULL; final_buffers+=o.held[i]!=NULL; final_buffers+=o.retired[i].memory!=NULL; final_buffers+=o.retired_guard[i]!=NULL; }
     for (unsigned i=0;i<2;i++) final_events+=o.eventfds[i]>=0;
+    final_events+=o.request_fd>=0;
     if (baseline<3||final_fds!=baseline||final_maps||final_buffers||final_events||o.pending_request||
         o.vfio.device>=0||o.vfio.group>=0||o.vfio.container>=0) { errno=EBUSY; goto out; }
     printf("{\"event\":\"OWNER_EXIT\",\"pid\":%d,\"vf\":%u,\"fds\":%d,\"baseline_fds\":%d,\"final_fds\":%d,\"maps\":%u,\"eventfds\":%u,\"buffers\":%u}\n",getpid(),m.vf,final_fds-baseline,baseline,final_fds,final_maps,final_events,final_buffers);

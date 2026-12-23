@@ -19,6 +19,7 @@ M3_CASE_IDS = {"T01": "T01", "T03": "T03", "T04": "T04", "T09": "T09", "T02-prov
 M3_CASE_IDS["T05"] = "T05"
 M3_CASE_IDS["T06"] = "T06"
 M3_CASE_IDS.update(T07="T07", T08="T08")
+M3_CASE_IDS["take-back"] = "TAKE_BACK"
 KERNEL_REPORT = re.compile(r"BUG:|WARNING:|KASAN:|KCSAN:|Kernel panic|general protection fault|possible circular locking dependency|INFO: task .* blocked")
 
 
@@ -153,7 +154,7 @@ def main():
               "accelerator": args.accel, "profile": args.profile, "seed": args.seed,
               "cases": [], "unexpected_kernel_reports": [], "limitations": []}
     result["controller_inputs"] = {name: sha256(ROOT / "tools" / name)
-        for name in ("run_vm.py", "vm_runtime.py", "qmp.py", "validate_m3.py", "validate_t06.py", "validate_recovery.py", "m3_controller.py")}
+        for name in ("run_vm.py", "vm_runtime.py", "qmp.py", "validate_m3.py", "validate_t06.py", "validate_recovery.py", "validate_take_back.py", "m3_controller.py")}
     (out / "controller-source").mkdir()
     for name in result["controller_inputs"]:
         shutil.copy2(ROOT / "tools" / name, out / "controller-source" / name)
@@ -176,6 +177,7 @@ def main():
             from validate_m3 import validate_t05
             from validate_t06 import validate_t06
             from validate_recovery import validate_recovery
+            from validate_take_back import validate_take_back
             from m3_controller import M3Controller
             event_handler = M3Controller(out, args.case)
             if args.profile != "kasan" or args.accel != "tcg":
@@ -249,7 +251,8 @@ def main():
                     raise RuntimeError("M1 QEMU object inventory checkpoints missing")
             elif args.gate == "m3-case":
                 device_text = (out / "qemu.log").read_text(errors="replace")
-                result["semantic_validation"] = (validate_recovery(cases, events, device_text, args.case, event_handler)
+                result["semantic_validation"] = (validate_take_back(cases, events, device_text, kernel_text)
+                    if args.case == "take-back" else validate_recovery(cases, events, device_text, args.case, event_handler)
                     if args.case in ("T07", "T08") else validate_t06(cases, events, device_text)
                     if args.case == "T06" else validate_t05(cases, events, args.dma_fault, device_text)
                     if args.case == "T05" else validate_t01(cases, events, device_text, event_handler)
@@ -260,7 +263,7 @@ def main():
                     if args.case == "T09" else validate_t02_owner(cases, events, device_text)
                     if args.case == "T02-owner" else validate_t02_pci(cases, events, kernel_text, device_text, event_handler)
                     if args.case == "T02-pci" else validate_t02_provision(cases, events, kernel_text, device_text, event_handler))
-                if args.case in ("T01", "T04", "T05", "T06", "T07", "T08", "T09"):
+                if args.case in ("T01", "T04", "T05", "T06", "T07", "T08", "T09", "take-back"):
                     for name, records in result["semantic_validation"]["evidence"].items():
                         write_json(out / name, records)
                 if args.case in ("T07", "T08"):
@@ -292,7 +295,7 @@ def main():
              "vf-rid-map.json", "device-fault-counters.json", "guard-digests.json", "iommu-faults.log",
              "m3-barriers.json", "m3-qom-cold.json", "m3-qom-initial.json", "m3-qom-final.json",
              "reset-generations.json", "delayed-callbacks.json", "healthy-progress.json", "reset-handshake.json",
-             "vfio-unmap-results.json", "callback-timeline.json", "fault-ack.log") if (out / name).is_file()}
+             "vfio-unmap-results.json", "callback-timeline.json", "fault-ack.log", "take-back.json") if (out / name).is_file()}
         write_json(out / "result.json", result)
         write_json(ROOT / f"artifacts/{args.gate}-latest.json", {"path": str(out.relative_to(ROOT)), "status": result["status"]})
     print(json.dumps({"status": result["status"], "evidence": str(out.relative_to(ROOT))}))

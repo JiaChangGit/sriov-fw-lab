@@ -61,6 +61,10 @@ verify-t09:
 	$(PYTHON) $(ROOT)tools/verify_t09.py
 verify-t02:
 	$(PYTHON) $(ROOT)tools/verify_t02.py
+# 收回還在使用的 VF；先要有 make build-qemu、build-kernel 與 build-initramfs 的 kasan 版本。
+.PHONY: take-back
+take-back:
+	$(PYTHON) $(ROOT)tools/run_vm.py --gate m3-case --profile kasan --case take-back
 verify-guest-native:
 	$(PYTHON) $(ROOT)tools/verify_guest_native.py
 clean-build:

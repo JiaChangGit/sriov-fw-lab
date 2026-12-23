@@ -92,6 +92,7 @@ make build-core
 | 沿一筆請求逐函式追蹤、檢查錯誤分支與 reset | [程式追蹤](docs/TRACE_CODE_ZH.md) |
 | 手算 ring、執行 GDB 練習並核對狀態 | [追蹤練習與圖解](docs/TRACE_PRACTICE_ZH.md) |
 | 依症狀定位、建立可反證假說、修正與回歸 | [除錯方法](docs/DEBUGGING_ZH.md) · [真實 BUG 紀錄](docs/BUG_LOG.md) |
+| 裝置還有人在用，怎麼把它收回來 | [收回使用中的 VF](docs/TAKE_BACK_ZH.md) |
 | 執行展示、查驗要求與實測限制 | [DEMO](docs/DEMO_ZH.md) · [驗證紀錄](docs/VALIDATION.md) |
 
 [離線完整教材](docs/handbook.html)請下載後用瀏覽器開啟；GitHub 檔案頁面會顯示 HTML 原始碼。
@@ -128,6 +129,7 @@ make build-handbook
 ```sh
 make demo         # M1：四 VF、獨立 VFIO domains、100 次 enable/disable
 make demo-reset   # T07：outstanding work reset、健康 VF 進度
+make take-back    # 收回還在使用的 VF，約 25 秒
 ```
 
 Demo 不取代完整驗收。從「誰擁有資源、誰可以 DMA、舊工作如何失效」介紹，

@@ -32,6 +32,10 @@ struct owner {
     unsigned recovery_case;
     bool pending_request;
     uint64_t pending_epoch,cancelled;
+    /* 收回裝置的實驗：0 不參加，1 登記核心的歸還通知，2 參加但不登記。 */
+    unsigned take_back;
+    int request_fd;
+    bool asked_back;
 };
 void owner_init(struct owner *o);
 int owner_open(struct owner *o, const char *bdf, unsigned group);
@@ -48,6 +52,8 @@ int owner_vfio_reset(struct owner *o);
 int owner_submit_pending(struct owner *o);
 int owner_retire(struct owner *o);
 int owner_retired_unchanged(struct owner *o);
+int owner_listen_request(struct owner *o);
+int owner_request_pending(struct owner *o, uint64_t *count);
 int owner_freeze(struct owner *o);
 int owner_unchanged(struct owner *o, uint32_t digests[OWNER_MAPS]);
 int owner_unmap(struct owner *o, bool fence_verified);

@@ -16,7 +16,7 @@ img,svg{max-width:100%;height:auto}.diagram{overflow:auto;margin:24px 0}.diagram
 @media(max-width:850px){header{padding:32px 16px 20px}.layout{display:block;padding:16px 16px 60px}nav{position:static;max-height:none;margin-bottom:24px}h1{font-size:1.65rem}}
 @media(prefers-reduced-motion:reduce){*{scroll-behavior:auto!important;transition:none!important}}
 @media print{body{background:white;font-size:11pt}header{padding:0}nav{display:none}.layout{display:block;padding:0;border:0}section{break-before:page}pre{white-space:pre-wrap}a{color:inherit}}
-</style><main><a href="../handbook.html">回教材</a><h1>guest/tenant/owner.c</h1><p>SHA256 <code>f4e7004c8b312e6c03645786e30a5760449568e83e8dfe7d7cd8e663f66caa35</code></p><pre><span class="source-line" id="L1"><a class="line-no" href="#L1">1</a>/* 一個 owner 管理一個 VF 的 fd、IRQ 與 DMA buffers；PF lease 由 labd 持有及協調。 */</span>
+</style><main><a href="../handbook.html">回教材</a><h1>guest/tenant/owner.c</h1><p>SHA256 <code>4f7d3a47f4438a03d6f6c747bf7b1bf988553ec6e813b52774d1f8611616236e</code></p><pre><span class="source-line" id="L1"><a class="line-no" href="#L1">1</a>/* 一個 owner 管理一個 VF 的 fd、IRQ 與 DMA buffers；PF lease 由 labd 持有及協調。 */</span>
 <span class="source-line" id="L2"><a class="line-no" href="#L2">2</a>#define _GNU_SOURCE</span>
 <span class="source-line" id="L3"><a class="line-no" href="#L3">3</a>#include &quot;owner.h&quot;</span>
 <span class="source-line" id="L4"><a class="line-no" href="#L4">4</a>#include &quot;../common/lab_wire.h&quot;</span>
@@ -47,7 +47,7 @@ img,svg{max-width:100%;height:auto}.diagram{overflow:auto;margin:24px 0}.diagram
 <span class="source-line" id="L29"><a class="line-no" href="#L29">29</a>void owner_init(struct owner *o)</span>
 <span class="source-line" id="L30"><a class="line-no" href="#L30">30</a>{</span>
 <span class="source-line" id="L31"><a class="line-no" href="#L31">31</a>    memset(o,0,sizeof(*o)); lab_vfio_init(&amp;o-&gt;vfio);</span>
-<span class="source-line" id="L32"><a class="line-no" href="#L32">32</a>    o-&gt;eventfds[0]=o-&gt;eventfds[1]=-1; o-&gt;fail_hit=1;</span>
+<span class="source-line" id="L32"><a class="line-no" href="#L32">32</a>    o-&gt;eventfds[0]=o-&gt;eventfds[1]=o-&gt;request_fd=-1; o-&gt;fail_hit=1;</span>
 <span class="source-line" id="L33"><a class="line-no" href="#L33">33</a>}</span>
 <span class="source-line" id="L34"><a class="line-no" href="#L34">34</a>int owner_read32(struct owner *o,uint32_t reg,uint32_t *value)</span>
 <span class="source-line" id="L35"><a class="line-no" href="#L35">35</a>{</span>
@@ -476,31 +476,61 @@ img,svg{max-width:100%;height:auto}.diagram{overflow:auto;margin:24px 0}.diagram
 <span class="source-line" id="L458"><a class="line-no" href="#L458">458</a>    }</span>
 <span class="source-line" id="L459"><a class="line-no" href="#L459">459</a>    return failed?-1:0;</span>
 <span class="source-line" id="L460"><a class="line-no" href="#L460">460</a>}</span>
-<span class="source-line" id="L461"><a class="line-no" href="#L461">461</a>int owner_close(struct owner *o,bool fence_verified)</span>
-<span class="source-line" id="L462"><a class="line-no" href="#L462">462</a>{</span>
-<span class="source-line" id="L463"><a class="line-no" href="#L463">463</a>    int failed=0;</span>
-<span class="source-line" id="L464"><a class="line-no" href="#L464">464</a>    if (o-&gt;irq_enabled) {</span>
-<span class="source-line" id="L465"><a class="line-no" href="#L465">465</a>        struct vfio_irq_set irq={.argsz=sizeof(irq),.flags=VFIO_IRQ_SET_DATA_NONE|VFIO_IRQ_SET_ACTION_TRIGGER,.index=VFIO_PCI_MSIX_IRQ_INDEX};</span>
-<span class="source-line" id="L466"><a class="line-no" href="#L466">466</a>        if (ioctl(o-&gt;vfio.device,VFIO_DEVICE_SET_IRQS,&amp;irq)) failed=1;</span>
-<span class="source-line" id="L467"><a class="line-no" href="#L467">467</a>        else o-&gt;irq_enabled=false;</span>
-<span class="source-line" id="L468"><a class="line-no" href="#L468">468</a>    }</span>
-<span class="source-line" id="L469"><a class="line-no" href="#L469">469</a>    if (fence_verified &amp;&amp; !o-&gt;cleanup_failed &amp;&amp; owner_unmap(o,true)) failed=1;</span>
-<span class="source-line" id="L470"><a class="line-no" href="#L470">470</a>    /* 未確認 fence 或短 UNMAP：保留記憶體到全部 owner fd 關閉之後。 */</span>
-<span class="source-line" id="L471"><a class="line-no" href="#L471">471</a>    if (o-&gt;vfio.device&gt;=0) { if (close(o-&gt;vfio.device)) failed=1; o-&gt;vfio.device=-1; }</span>
-<span class="source-line" id="L472"><a class="line-no" href="#L472">472</a>    for (unsigned i=0;i&lt;2;i++) if (o-&gt;eventfds[i]&gt;=0) { if (close(o-&gt;eventfds[i])) failed=1; o-&gt;eventfds[i]=-1; }</span>
-<span class="source-line" id="L473"><a class="line-no" href="#L473">473</a>    if (o-&gt;vfio.attached) { if (ioctl(o-&gt;vfio.group,VFIO_GROUP_UNSET_CONTAINER)) failed=1; o-&gt;vfio.attached=0; }</span>
-<span class="source-line" id="L474"><a class="line-no" href="#L474">474</a>    if (o-&gt;vfio.group&gt;=0) { if (close(o-&gt;vfio.group)) failed=1; o-&gt;vfio.group=-1; }</span>
-<span class="source-line" id="L475"><a class="line-no" href="#L475">475</a>    if (o-&gt;vfio.container&gt;=0) { if (close(o-&gt;vfio.container)) failed=1; o-&gt;vfio.container=-1; }</span>
-<span class="source-line" id="L476"><a class="line-no" href="#L476">476</a>    for (unsigned i=0;i&lt;OWNER_MAPS;i++) {</span>
-<span class="source-line" id="L477"><a class="line-no" href="#L477">477</a>        struct owner_map *m=&amp;o-&gt;maps[i]; m-&gt;mapped=false;</span>
-<span class="source-line" id="L478"><a class="line-no" href="#L478">478</a>        if (m-&gt;memory) { if (munmap(m-&gt;memory,m-&gt;size)) failed=1; else m-&gt;memory=NULL; }</span>
-<span class="source-line" id="L479"><a class="line-no" href="#L479">479</a>        free(o-&gt;held[i]); o-&gt;held[i]=NULL;</span>
-<span class="source-line" id="L480"><a class="line-no" href="#L480">480</a>        if (o-&gt;retired[i].memory) {</span>
-<span class="source-line" id="L481"><a class="line-no" href="#L481">481</a>            if (munmap(o-&gt;retired[i].memory,o-&gt;retired[i].size)) failed=1;</span>
-<span class="source-line" id="L482"><a class="line-no" href="#L482">482</a>            else o-&gt;retired[i].memory=NULL;</span>
-<span class="source-line" id="L483"><a class="line-no" href="#L483">483</a>        }</span>
-<span class="source-line" id="L484"><a class="line-no" href="#L484">484</a>        free(o-&gt;retired_guard[i]); o-&gt;retired_guard[i]=NULL;</span>
-<span class="source-line" id="L485"><a class="line-no" href="#L485">485</a>    }</span>
-<span class="source-line" id="L486"><a class="line-no" href="#L486">486</a>    o-&gt;irq_enabled=false;</span>
-<span class="source-line" id="L487"><a class="line-no" href="#L487">487</a>    return failed||o-&gt;cleanup_failed?-1:0;</span>
-<span class="source-line" id="L488"><a class="line-no" href="#L488">488</a>}</span></pre></main></html>
+<span class="source-line" id="L461"><a class="line-no" href="#L461">461</a>/* 核心要收回裝置時不會搶走，只會通知登記過的使用者；沒登記的人不會知道有人在等。 */</span>
+<span class="source-line" id="L462"><a class="line-no" href="#L462">462</a>int owner_listen_request(struct owner *o)</span>
+<span class="source-line" id="L463"><a class="line-no" href="#L463">463</a>{</span>
+<span class="source-line" id="L464"><a class="line-no" href="#L464">464</a>    unsigned char bytes[sizeof(struct vfio_irq_set)+sizeof(int)] __attribute__((aligned(8)))={0};</span>
+<span class="source-line" id="L465"><a class="line-no" href="#L465">465</a>    struct vfio_irq_set *irq=(void *)bytes;</span>
+<span class="source-line" id="L466"><a class="line-no" href="#L466">466</a>    struct vfio_irq_info info={.argsz=sizeof(info),.index=VFIO_PCI_REQ_IRQ_INDEX};</span>
+<span class="source-line" id="L467"><a class="line-no" href="#L467">467</a>    if (ioctl(o-&gt;vfio.device,VFIO_DEVICE_GET_IRQ_INFO,&amp;info)) return -1;</span>
+<span class="source-line" id="L468"><a class="line-no" href="#L468">468</a>    if (info.count!=1||!(info.flags&amp;VFIO_IRQ_INFO_EVENTFD)) { errno=ENOTSUP; return -1; }</span>
+<span class="source-line" id="L469"><a class="line-no" href="#L469">469</a>    o-&gt;request_fd=eventfd(0,EFD_CLOEXEC|EFD_NONBLOCK);</span>
+<span class="source-line" id="L470"><a class="line-no" href="#L470">470</a>    if (o-&gt;request_fd&lt;0) return -1;</span>
+<span class="source-line" id="L471"><a class="line-no" href="#L471">471</a>    irq-&gt;argsz=sizeof(bytes); irq-&gt;flags=VFIO_IRQ_SET_DATA_EVENTFD|VFIO_IRQ_SET_ACTION_TRIGGER;</span>
+<span class="source-line" id="L472"><a class="line-no" href="#L472">472</a>    irq-&gt;index=VFIO_PCI_REQ_IRQ_INDEX; irq-&gt;count=1;</span>
+<span class="source-line" id="L473"><a class="line-no" href="#L473">473</a>    memcpy(irq-&gt;data,&amp;o-&gt;request_fd,sizeof(o-&gt;request_fd));</span>
+<span class="source-line" id="L474"><a class="line-no" href="#L474">474</a>    return ioctl(o-&gt;vfio.device,VFIO_DEVICE_SET_IRQS,irq);</span>
+<span class="source-line" id="L475"><a class="line-no" href="#L475">475</a>}</span>
+<span class="source-line" id="L476"><a class="line-no" href="#L476">476</a>/* 1 表示核心已要求歸還，0 表示還沒有。 */</span>
+<span class="source-line" id="L477"><a class="line-no" href="#L477">477</a>int owner_request_pending(struct owner *o,uint64_t *count)</span>
+<span class="source-line" id="L478"><a class="line-no" href="#L478">478</a>{</span>
+<span class="source-line" id="L479"><a class="line-no" href="#L479">479</a>    if (o-&gt;request_fd&lt;0) return 0;</span>
+<span class="source-line" id="L480"><a class="line-no" href="#L480">480</a>    if (read(o-&gt;request_fd,count,sizeof(*count))==(ssize_t)sizeof(*count)) { o-&gt;asked_back=true; return 1; }</span>
+<span class="source-line" id="L481"><a class="line-no" href="#L481">481</a>    return errno==EAGAIN?0:-1;</span>
+<span class="source-line" id="L482"><a class="line-no" href="#L482">482</a>}</span>
+<span class="source-line" id="L483"><a class="line-no" href="#L483">483</a>int owner_close(struct owner *o,bool fence_verified)</span>
+<span class="source-line" id="L484"><a class="line-no" href="#L484">484</a>{</span>
+<span class="source-line" id="L485"><a class="line-no" href="#L485">485</a>    int failed=0;</span>
+<span class="source-line" id="L486"><a class="line-no" href="#L486">486</a>    if (o-&gt;irq_enabled) {</span>
+<span class="source-line" id="L487"><a class="line-no" href="#L487">487</a>        struct vfio_irq_set irq={.argsz=sizeof(irq),.flags=VFIO_IRQ_SET_DATA_NONE|VFIO_IRQ_SET_ACTION_TRIGGER,.index=VFIO_PCI_MSIX_IRQ_INDEX};</span>
+<span class="source-line" id="L488"><a class="line-no" href="#L488">488</a>        if (ioctl(o-&gt;vfio.device,VFIO_DEVICE_SET_IRQS,&amp;irq)) failed=1;</span>
+<span class="source-line" id="L489"><a class="line-no" href="#L489">489</a>        else o-&gt;irq_enabled=false;</span>
+<span class="source-line" id="L490"><a class="line-no" href="#L490">490</a>    }</span>
+<span class="source-line" id="L491"><a class="line-no" href="#L491">491</a>    if (fence_verified &amp;&amp; !o-&gt;cleanup_failed &amp;&amp; owner_unmap(o,true)) failed=1;</span>
+<span class="source-line" id="L492"><a class="line-no" href="#L492">492</a>    /* 未確認 fence 或短 UNMAP：保留記憶體到全部 owner fd 關閉之後。 */</span>
+<span class="source-line" id="L493"><a class="line-no" href="#L493">493</a>    if (o-&gt;vfio.device&gt;=0) { if (close(o-&gt;vfio.device)) failed=1; o-&gt;vfio.device=-1; }</span>
+<span class="source-line" id="L494"><a class="line-no" href="#L494">494</a>    for (unsigned i=0;i&lt;2;i++) if (o-&gt;eventfds[i]&gt;=0) { if (close(o-&gt;eventfds[i])) failed=1; o-&gt;eventfds[i]=-1; }</span>
+<span class="source-line" id="L495"><a class="line-no" href="#L495">495</a>    if (o-&gt;request_fd&gt;=0) { if (close(o-&gt;request_fd)) failed=1; o-&gt;request_fd=-1; }</span>
+<span class="source-line" id="L496"><a class="line-no" href="#L496">496</a>    if (o-&gt;vfio.attached) {</span>
+<span class="source-line" id="L497"><a class="line-no" href="#L497">497</a>        /* 有人在等著收回時，裝置一關，核心就會接著把 container 一起拆掉；晚一步來拆會得到 EINVAL。 */</span>
+<span class="source-line" id="L498"><a class="line-no" href="#L498">498</a>        int rc=ioctl(o-&gt;vfio.group,VFIO_GROUP_UNSET_CONTAINER);</span>
+<span class="source-line" id="L499"><a class="line-no" href="#L499">499</a>        bool by_kernel=rc&amp;&amp;errno==EINVAL&amp;&amp;o-&gt;asked_back;</span>
+<span class="source-line" id="L500"><a class="line-no" href="#L500">500</a>        if (rc&amp;&amp;!by_kernel) failed=1;</span>
+<span class="source-line" id="L501"><a class="line-no" href="#L501">501</a>        if (o-&gt;asked_back) printf(&quot;{\&quot;event\&quot;:\&quot;TAKE_BACK_CLOSED\&quot;,\&quot;pid\&quot;:%d,\&quot;container_detached_by\&quot;:\&quot;%s\&quot;}\n&quot;,getpid(),by_kernel?&quot;kernel&quot;:&quot;owner&quot;);</span>
+<span class="source-line" id="L502"><a class="line-no" href="#L502">502</a>        o-&gt;vfio.attached=0;</span>
+<span class="source-line" id="L503"><a class="line-no" href="#L503">503</a>    }</span>
+<span class="source-line" id="L504"><a class="line-no" href="#L504">504</a>    if (o-&gt;vfio.group&gt;=0) { if (close(o-&gt;vfio.group)) failed=1; o-&gt;vfio.group=-1; }</span>
+<span class="source-line" id="L505"><a class="line-no" href="#L505">505</a>    if (o-&gt;vfio.container&gt;=0) { if (close(o-&gt;vfio.container)) failed=1; o-&gt;vfio.container=-1; }</span>
+<span class="source-line" id="L506"><a class="line-no" href="#L506">506</a>    for (unsigned i=0;i&lt;OWNER_MAPS;i++) {</span>
+<span class="source-line" id="L507"><a class="line-no" href="#L507">507</a>        struct owner_map *m=&amp;o-&gt;maps[i]; m-&gt;mapped=false;</span>
+<span class="source-line" id="L508"><a class="line-no" href="#L508">508</a>        if (m-&gt;memory) { if (munmap(m-&gt;memory,m-&gt;size)) failed=1; else m-&gt;memory=NULL; }</span>
+<span class="source-line" id="L509"><a class="line-no" href="#L509">509</a>        free(o-&gt;held[i]); o-&gt;held[i]=NULL;</span>
+<span class="source-line" id="L510"><a class="line-no" href="#L510">510</a>        if (o-&gt;retired[i].memory) {</span>
+<span class="source-line" id="L511"><a class="line-no" href="#L511">511</a>            if (munmap(o-&gt;retired[i].memory,o-&gt;retired[i].size)) failed=1;</span>
+<span class="source-line" id="L512"><a class="line-no" href="#L512">512</a>            else o-&gt;retired[i].memory=NULL;</span>
+<span class="source-line" id="L513"><a class="line-no" href="#L513">513</a>        }</span>
+<span class="source-line" id="L514"><a class="line-no" href="#L514">514</a>        free(o-&gt;retired_guard[i]); o-&gt;retired_guard[i]=NULL;</span>
+<span class="source-line" id="L515"><a class="line-no" href="#L515">515</a>    }</span>
+<span class="source-line" id="L516"><a class="line-no" href="#L516">516</a>    o-&gt;irq_enabled=false;</span>
+<span class="source-line" id="L517"><a class="line-no" href="#L517">517</a>    return failed||o-&gt;cleanup_failed?-1:0;</span>
+<span class="source-line" id="L518"><a class="line-no" href="#L518">518</a>}</span></pre></main></html>

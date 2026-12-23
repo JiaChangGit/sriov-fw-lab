@@ -29,7 +29,7 @@ static int fail(struct owner *o, const char *name)
 void owner_init(struct owner *o)
 {
     memset(o,0,sizeof(*o)); lab_vfio_init(&o->vfio);
-    o->eventfds[0]=o->eventfds[1]=-1; o->fail_hit=1;
+    o->eventfds[0]=o->eventfds[1]=o->request_fd=-1; o->fail_hit=1;
 }
 int owner_read32(struct owner *o,uint32_t reg,uint32_t *value)
 {
@@ -458,6 +458,28 @@ int owner_unmap(struct owner *o,bool fence_verified)
     }
     return failed?-1:0;
 }
+/* 核心要收回裝置時不會搶走，只會通知登記過的使用者；沒登記的人不會知道有人在等。 */
+int owner_listen_request(struct owner *o)
+{
+    unsigned char bytes[sizeof(struct vfio_irq_set)+sizeof(int)] __attribute__((aligned(8)))={0};
+    struct vfio_irq_set *irq=(void *)bytes;
+    struct vfio_irq_info info={.argsz=sizeof(info),.index=VFIO_PCI_REQ_IRQ_INDEX};
+    if (ioctl(o->vfio.device,VFIO_DEVICE_GET_IRQ_INFO,&info)) return -1;
+    if (info.count!=1||!(info.flags&VFIO_IRQ_INFO_EVENTFD)) { errno=ENOTSUP; return -1; }
+    o->request_fd=eventfd(0,EFD_CLOEXEC|EFD_NONBLOCK);
+    if (o->request_fd<0) return -1;
+    irq->argsz=sizeof(bytes); irq->flags=VFIO_IRQ_SET_DATA_EVENTFD|VFIO_IRQ_SET_ACTION_TRIGGER;
+    irq->index=VFIO_PCI_REQ_IRQ_INDEX; irq->count=1;
+    memcpy(irq->data,&o->request_fd,sizeof(o->request_fd));
+    return ioctl(o->vfio.device,VFIO_DEVICE_SET_IRQS,irq);
+}
+/* 1 表示核心已要求歸還，0 表示還沒有。 */
+int owner_request_pending(struct owner *o,uint64_t *count)
+{
+    if (o->request_fd<0) return 0;
+    if (read(o->request_fd,count,sizeof(*count))==(ssize_t)sizeof(*count)) { o->asked_back=true; return 1; }
+    return errno==EAGAIN?0:-1;
+}
 int owner_close(struct owner *o,bool fence_verified)
 {
     int failed=0;
@@ -470,7 +492,15 @@ int owner_close(struct owner *o,bool fence_verified)
     /* 未確認 fence 或短 UNMAP：保留記憶體到全部 owner fd 關閉之後。 */
     if (o->vfio.device>=0) { if (close(o->vfio.device)) failed=1; o->vfio.device=-1; }
     for (unsigned i=0;i<2;i++) if (o->eventfds[i]>=0) { if (close(o->eventfds[i])) failed=1; o->eventfds[i]=-1; }
-    if (o->vfio.attached) { if (ioctl(o->vfio.group,VFIO_GROUP_UNSET_CONTAINER)) failed=1; o->vfio.attached=0; }
+    if (o->request_fd>=0) { if (close(o->request_fd)) failed=1; o->request_fd=-1; }
+    if (o->vfio.attached) {
+        /* 有人在等著收回時，裝置一關，核心就會接著把 container 一起拆掉；晚一步來拆會得到 EINVAL。 */
+        int rc=ioctl(o->vfio.group,VFIO_GROUP_UNSET_CONTAINER);
+        bool by_kernel=rc&&errno==EINVAL&&o->asked_back;
+        if (rc&&!by_kernel) failed=1;
+        if (o->asked_back) printf("{\"event\":\"TAKE_BACK_CLOSED\",\"pid\":%d,\"container_detached_by\":\"%s\"}\n",getpid(),by_kernel?"kernel":"owner");
+        o->vfio.attached=0;
+    }
     if (o->vfio.group>=0) { if (close(o->vfio.group)) failed=1; o->vfio.group=-1; }
     if (o->vfio.container>=0) { if (close(o->vfio.container)) failed=1; o->vfio.container=-1; }
     for (unsigned i=0;i<OWNER_MAPS;i++) {
