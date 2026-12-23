@@ -13,6 +13,8 @@ import subprocess
 import sys
 import tempfile
 
+from lab_common import compiler_release, same_compiler
+
 ROOT = Path(__file__).resolve().parents[1]
 REQUIRED = ('gcc', 'g++', 'make', 'git', 'python3', 'pkg-config', 'ninja',
             'meson', 'bison', 'flex', 'bc', 'cpio', 'xz', 'gzip', 'rsync',
@@ -86,6 +88,14 @@ def audit() -> dict:
                     'status': 'PASS' if shutil.which(name) else 'NOT_AVAILABLE',
                     'required': name in REQUIRED} for name in REQUIRED + OPTIONAL}
     failures.extend('Required tool missing: ' + n for n in REQUIRED if not tools[n]['path'])
+    # 編譯核心的 gcc-14 版本不對，要等下載和編譯 QEMU 之後才會失敗，所以在這裡先說。
+    kernel = json.loads((ROOT / 'sources.lock.json').read_text())['kernel_toolchain']
+    checks['kernel_compiler'] = command([kernel['command'], '--version'])
+    checks['kernel_compiler_target'] = command([kernel['command'], '-dumpmachine'])
+    if tools['gcc-14']['path'] and not same_compiler(kernel['version'], checks['kernel_compiler']['output'],
+                                                     kernel['target'], checks['kernel_compiler_target']['output']):
+        failures.append('The kernel needs GCC ' + compiler_release(kernel['version']) + '; installed: '
+                        + checks['kernel_compiler']['output'].splitlines()[0])
     packages = command(['dpkg-query', '-W', '-f=${binary:Package}\t${Version}\t${db:Status-Abbrev}\n', *PACKAGES])
     package_policy = command(['apt-cache', 'policy', *PACKAGES])
     installed = {}

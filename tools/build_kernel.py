@@ -5,7 +5,8 @@ import json
 import os
 import shutil
 import subprocess
-from lab_common import ROOT, artifact_dir, checked_jobs, provenance, resource_lock, run_logged, sha256, write_json
+from lab_common import (ROOT, artifact_dir, checked_jobs, compiler_release, provenance, resource_lock,
+                        run_logged, same_compiler, sha256, write_json)
 from check_config import check
 from kernel_source import prepare
 
@@ -43,9 +44,10 @@ def main():
             compiler_version = subprocess.check_output([compiler, "--version"], text=True)
             compiler_target = subprocess.check_output([compiler, "-dumpmachine"], text=True)
             expected = lock["kernel_toolchain"]
-            if compiler_version != expected["version"] or compiler_target != expected["target"]:
-                raise RuntimeError("Kernel compiler changed from sources.lock.json")
-            result.update(toolchain=expected, source_commit=commit,
+            if not same_compiler(expected["version"], compiler_version, expected["target"], compiler_target):
+                raise RuntimeError(f"The kernel needs GCC {compiler_release(expected['version'])}; "
+                                   f"{compiler} is {compiler_version.splitlines()[0]}")
+            result.update(toolchain=expected, compiler_used=compiler_version.splitlines()[0], source_commit=commit,
                           builder_sha256=sha256(ROOT / "tools/build_kernel.py"),
                           requested_config_sha256=sha256(combined))
             run_logged(command + [f"KCONFIG_ALLCONFIG={combined}", "allnoconfig"], logs, "config", timeout=300)

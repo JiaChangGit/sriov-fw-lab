@@ -102,6 +102,22 @@ def resource_lock():
             fcntl.flock(stream, fcntl.LOCK_UN)
 
 
+def compiler_release(version_text):
+    """14.3.0 out of the first line of `gcc --version`; without the revision of the distribution's package."""
+    first = (version_text.splitlines() or [""])[0].split()
+    return first[-1] if first else ""
+
+
+def same_compiler(expected, actual, expected_target, actual_target):
+    """The pin is the GCC release and its target.
+
+    Ubuntu replaces a package within a release (14.3.0-14ubuntu1 -> 14.3.0-14ubuntu1.1), and nobody can
+    install the old one from the update archive, so the package revision is recorded and not required.
+    """
+    return bool(compiler_release(actual)) and compiler_release(expected) == compiler_release(actual) \
+        and expected_target.strip() == actual_target.strip()
+
+
 def checked_jobs(value):
     jobs = int(value)
     if jobs not in (1, 2, 3):

@@ -12,7 +12,7 @@ import stat
 import subprocess
 import tempfile
 
-from lab_common import (ROOT, artifact_dir, checked_jobs, provenance,
+from lab_common import (ROOT, artifact_dir, checked_jobs, provenance, same_compiler,
                         resource_lock, run_logged, sha256, write_json)
 
 
@@ -255,7 +255,7 @@ def build(args, logs, result):
     compiler = capture(["gcc", "--version"], logs, "gcc-version") + "\n"
     triple = capture(["gcc", "-dumpmachine"], logs, "gcc-target") + "\n"
     expected = lock["compiler_provenance"]
-    if compiler.strip() != expected["gcc_version"].strip() or triple.strip() != expected["gcc_target"].strip():
+    if not same_compiler(expected["gcc_version"], compiler, expected["gcc_target"], triple):
         raise RuntimeError("Native GCC changed since sources.lock.json; refresh toolchain provenance explicitly")
     requested = output / "requested.config"
     requested.write_text(BUSYBOX_CONFIG)

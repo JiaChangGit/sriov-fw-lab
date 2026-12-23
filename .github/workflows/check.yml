@@ -31,5 +31,7 @@ jobs:
         run: ./build/core/native/unit
       - name: 同樣的測試，加上記憶體錯誤檢查
         run: ./build/core/sanitize/unit
+      - name: 今天裝到的編譯器還能建置核心嗎
+        run: python3 -m unittest discover -s tests/scenarios -p test_compiler_pin.py -v
       - name: 教材的連結和圖
         run: python3 tools/check_handbook.py

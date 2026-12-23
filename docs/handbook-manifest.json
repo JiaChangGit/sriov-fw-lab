@@ -1,11 +1,11 @@
 {
-  "collected_at": "2026-12-22T23:34:08.142410+00:00",
+  "collected_at": "2026-12-23T05:46:07.852110+00:00",
   "fsm_edges": 20,
   "inputs": {
     "device/toy_hw.c": "7d970106f4a1e900181551d62aea60674c21b3ee23632ab3639200ac416263f2",
     "device/toy_pf.c": "f268bc8bc739400f651b29a8dd7cbd94280874ec3b16f37eedd391dac3c6cc9c",
     "device/toy_vf.c": "b5434eeae2e389aba07c4912c3f3b246a1c26af8a5fa9aace5a9cbf5ccf769ff",
-    "docs/BUG_LOG.md": "9dafabfe256c8c89fc3580e96bb74dbf9040b7d8c26499dc466bafc9a0b44329",
+    "docs/BUG_LOG.md": "cacd34bda5cf85c366229c2174f12424fa1b37952de460d35d90d0c052cb6ea9",
     "docs/BUILD_TUTORIAL_ZH.md": "5cb98346b347aab442046dc90866d6a6f803d8c642f80be56e0b4830aef067b9",
     "docs/DEBUGGING_ZH.md": "ca6cd206658513bd9cab3fa93cdab7af2e5d2fb38c9e559e5c2aff9a80f87af7",
     "docs/DEMO_ZH.md": "a6fc763f4941d22601b284dcc26cade63f62d86dc311091bcc5187a976b54fd2",
@@ -82,13 +82,13 @@
     "docs/diagrams/mermaid-b7dd794b4a6b25f1.svg": "7b175b29f6b18ec29840a73eb484d2ee97a35daedb0370cba3d79877397f55a4",
     "docs/diagrams/mermaid-f1688d92c09a92fa.svg": "9bd38111c93fcbb8655b0efebcb276832666ec4551e6f52de64dfcdac37166a5",
     "docs/diagrams/reset-sequence.svg": "248b06cb7c6fc7bf8a97f76fb2e3bb67c957b44087590d7dd8ae4d9f59d456b8",
-    "docs/handbook.html": "f8cf410cf0554ce916f623a56e9db860e2aeb3195e9cf201438801effcfd7ef9"
+    "docs/handbook.html": "7b3f1ef95b613a284f673bfde67b454da26a1f6ae6997ce2f1c88cbbafb46e9d"
   },
   "project_scope": "M0-M3 / T01-T10",
   "renderer": {
     "markdown-it-py": "3.0.0"
   },
-  "repo_commit": "5c8ad378a2fcdbc662c7e0a0b07f1ff5c621b844",
+  "repo_commit": "b077d8a8d71b994b5e2f2cb28cf2ce11fee1fd08",
   "repo_dirty": true,
   "scope": "document_generation_only",
   "sources_lock_sha256": "c904209a779459f307218441fe212df9cf7ae19c2ae0fbbe2b521664650c8c96",

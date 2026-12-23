@@ -16,7 +16,7 @@
 | 完成後 payload 驗證失敗 | B018 | SQ submission cursor 與 CQ completion cursor 是否已分歧 |
 | guest 看似成功、host 卻拒絕 | B005、B008、B010、B020 | raw bytes、事件位置、觀測時點與裝置本身分開檢查 |
 | probe／capability 讀取不符 | B013、B014 | config 寫入範圍與 API index 的實際語意 |
-| 編譯／link／patch 失敗 | B007、B011、B012、B019 | 使用的 compiler、dialect、連結單元、bytes 與依賴 |
+| 編譯／link／patch 失敗 | B007、B011、B012、B019、B024 | 使用的 compiler、dialect、連結單元、bytes 與依賴 |
 | 增量建置或資源量變動 | B015、B016 | 生成輸入改變、一次性 cache、持續成長分開量測 |
 | 來源或舊 PASS 可信度不足 | B009、B017 | 包含指定 patch 不等於只有它；目前 binary 不等於曾受測 binary |
 | 平台介面不存在 | B006 | 缺介面不代表觀察到空結果 |
@@ -352,6 +352,20 @@
 - 原因：產生器依本機路徑是否存在決定是否建立連結，文件檢查也只檢查本機檔案是否存在。
 - 修正：手冊保留 artifacts 的純文字路徑，不依本機紀錄建立連結；
   重建後以版本庫將包含的檔案清單檢查本地連結。
+
+## B024：Ubuntu 更新 gcc-14 套件後，全新環境建不出核心
+
+分類：可重現的工具鏈釘選問題；2026-12-23 依 README 從空資料夾重跑時發現。
+
+- 現象：`make verify-project` 在下載原始碼、編完 QEMU 之後停在核心建置，
+  訊息是 `Kernel compiler changed from sources.lock.json`。
+- 原因：`sources.lock.json` 記的是 `14.3.0-14ubuntu1`，比對時要求 `gcc-14 --version` 的整段文字相同。
+  Ubuntu 在更新來源換成 `14.3.0-14ubuntu1.1` 後，照 README 安裝套件的人拿到的是新的，就停在這裡。
+- 修正：比對 GCC 的版本（14.3.0）和目標架構；套件的修訂編號只記錄在建置結果的 `compiler_used`。
+  版本不同仍然拒絕，因為 B011 的衝突就是換了大版本造成的。
+- 提早發現：`make env-check` 現在先核對編譯核心的 gcc-14，版本不對時第一步就說，不用等下載和編譯；
+  GitHub 上每次推送也會核對當天裝到的版本。
+- 回歸測試：`tests/scenarios/test_compiler_pin.py`。
 
 ## 驗證界線
 

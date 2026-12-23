@@ -4344,7 +4344,7 @@ B023 是這種差異的實際案例。</p>
 </tr>
 <tr>
 <td>編譯／link／patch 失敗</td>
-<td>B007、B011、B012、B019</td>
+<td>B007、B011、B012、B019、B024</td>
 <td>使用的 compiler、dialect、連結單元、bytes 與依賴</td>
 </tr>
 <tr>
@@ -4675,6 +4675,19 @@ UEFI handoff 的 UART0 同時保存 firmware→Linux 交接順序；probe-only �
 <li>原因：產生器依本機路徑是否存在決定是否建立連結，文件檢查也只檢查本機檔案是否存在。</li>
 <li>修正：手冊保留 artifacts 的純文字路徑，不依本機紀錄建立連結；
 重建後以版本庫將包含的檔案清單檢查本地連結。</li>
+</ul>
+<h2 id="chapter-10-b024ubuntu-更新-gcc-14-套件後全新環境建不出核心">B024：Ubuntu 更新 gcc-14 套件後，全新環境建不出核心</h2>
+<p>分類：可重現的工具鏈釘選問題；2026-12-23 依 README 從空資料夾重跑時發現。</p>
+<ul>
+<li>現象：<code>make verify-project</code> 在下載原始碼、編完 QEMU 之後停在核心建置，
+訊息是 <code>Kernel compiler changed from sources.lock.json</code>。</li>
+<li>原因：<code>sources.lock.json</code> 記的是 <code>14.3.0-14ubuntu1</code>，比對時要求 <code>gcc-14 --version</code> 的整段文字相同。
+Ubuntu 在更新來源換成 <code>14.3.0-14ubuntu1.1</code> 後，照 README 安裝套件的人拿到的是新的，就停在這裡。</li>
+<li>修正：比對 GCC 的版本（14.3.0）和目標架構；套件的修訂編號只記錄在建置結果的 <code>compiler_used</code>。
+版本不同仍然拒絕，因為 B011 的衝突就是換了大版本造成的。</li>
+<li>提早發現：<code>make env-check</code> 現在先核對編譯核心的 gcc-14，版本不對時第一步就說，不用等下載和編譯；
+GitHub 上每次推送也會核對當天裝到的版本。</li>
+<li>回歸測試：<code>tests/scenarios/test_compiler_pin.py</code>。</li>
 </ul>
 <h2 id="chapter-10-驗證界線">驗證界線</h2>
 <p>M4 hostile remove／crash／併發全矩陣和 M5 持久化已移出本版範圍，不改標 PASS。
